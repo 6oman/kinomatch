@@ -1,0 +1,67 @@
+@page "/j/{code?}"
+@model JoinModel
+<!doctype html>
+<html lang="ru">
+<head>
+<partial name="_Head" model="@("КиноМэтч — вход в комнату")" />
+<link rel="stylesheet" href="/css/join.css" asp-append-version="true">
+</head>
+<body>
+@if (Model.Room == null)
+{
+<main class="screen">
+  <div class="room"><a href="/" style="color:inherit;text-decoration:none">← КиноМэтч</a><span>Вход в комнату</span></div>
+  <form class="form codeform" method="get" action="/join" novalidate>
+    <h1>Код комнаты</h1>
+    <p class="hint codehint">Четыре буквы с экрана организатора</p>
+    <label class="field"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Код комнаты</span>
+      <input id="code" name="code" maxlength="4" placeholder="KINO" autocomplete="off" autocapitalize="characters" value="@Model.EnteredCode"></label>
+    <p class="hint codehint@(Model.CodeError != null ? " err" : "")" id="codeErr">@Model.CodeError</p>
+    <div class="go"><button class="btn-main">Дальше</button></div>
+  </form>
+</main>
+<script>const c=document.getElementById('code');c.oninput=()=>c.value=c.value.toUpperCase().replace(/[^A-Z]/g,'');</script>
+}
+else
+{
+<main class="screen@(Model.IsFull ? " isfull" : "")">
+  <div class="room"><span>Вход в комнату</span><span style="display:flex;gap:8px;align-items:center"><span class="seats" id="seats">@Model.Participants.Count/16</span><span class="code">@Model.Room!.Code</span></span></div>
+  <section class="full" aria-live="polite">
+    <div class="seatgrid" id="seatgrid" aria-hidden="true"></div>
+    <h1>Комната заполнена</h1>
+    <div class="big">16/16</div>
+    <p>В одной комнате играют до 16 человек — так все помещаются на графе и проекторе. Попроси организатора создать вторую комнату или запусти свою.</p>
+    <div class="acts"><a class="btn-main" href="/create" style="display:grid;place-items:center;text-decoration:none">Создать свою комнату</a><a class="ghost" href="/join">Ввести другой код</a></div>
+  </section>
+  <div class="form">
+  <h1>Как тебя зовут?</h1>
+
+  <div class="who">
+    <div class="av" id="me" style="background:var(--soda)"><img id="meImg" src="/avatars/fox.svg" alt="Твой аватар"></div>
+    <label class="field">
+      <span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Ник</span>
+      <input id="nick" maxlength="16" placeholder="Ник для компании" value="" autocomplete="nickname">
+      <span class="left" id="left">0/16</span>
+    </label>
+  </div>
+  <p class="hint" id="hint">Так тебя увидят в лобби и на проекторе</p>
+
+  <div class="mine"><div class="av" id="mineAv" style="background:var(--soda);width:52px;height:52px;flex:none"><img id="mineImg" src="/avatars/fox.svg" alt=""></div><p><b id="mineName">🔒 Лисёнок закреплён за тобой</b>В любой комнате он твой — гости его не займут</p><button type="button" id="other">Другой на эту игру</button></div>
+  <div id="pickers">
+  <h2>Выбери зверька</h2>
+  <div class="grid" id="grid"></div>
+
+  <h2>Цвет фона</h2>
+  <div class="colors" id="colors"></div>
+
+  </div>
+  <div class="go"><button class="btn-main" type="button" id="go">Войти в лобби</button></div>
+  </div>
+</main>
+<script>window.KM=@Json.Serialize(Model.ClientData);</script>
+<script src="/lib/signalr.min.js"></script>
+<script src="/js/hub.js" asp-append-version="true"></script>
+<script src="/js/join.js" asp-append-version="true"></script>
+}
+</body>
+</html>

@@ -1,0 +1,17 @@
+/* перенесено из design/404.html без изменений */
+body{min-height:100vh;display:grid;place-items:center;padding:24px}
+.box{max-width:560px;text-align:center}
+.reel{position:relative;width:min(300px,70vw);margin:0 auto 8px}
+.reel svg{width:100%;display:block}
+.big{font:800 clamp(72px,16vw,120px)/1 var(--display);letter-spacing:-3px;color:var(--ketchup);-webkit-text-stroke:3px var(--ink);paint-order:stroke;margin-top:-10px}
+h1{font:800 clamp(22px,4vw,30px)/1.2 var(--display);margin:14px 0 8px}
+p{font-size:17px;line-height:1.5;color:var(--ink-soft)}
+.acts{display:flex;gap:10px;justify-content:center;margin-top:26px;flex-wrap:wrap}
+.acts a{height:56px;padding:0 24px;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--line);border-radius:var(--r-pill);font:600 16px var(--text);text-decoration:none;color:var(--ink);background:var(--paper);box-shadow:0 4px 0 var(--line)}
+.acts a.main{background:var(--ketchup);color:var(--paper)}
+.jump{display:flex;gap:6px;justify-content:center;margin-top:18px;font-size:15px;color:var(--ink-soft);align-items:center}
+.jump input{width:120px;height:44px;border:2px solid var(--line);border-radius:12px;background:var(--paper);font:800 18px var(--display);letter-spacing:3px;text-transform:uppercase;text-align:center}
+.spin{transform-origin:150px 110px;animation:s 6s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.tape{animation:sw 2.4s ease-in-out infinite alternate;transform-origin:150px 200px}@keyframes sw{to{transform:rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.spin,.tape{animation:none}}
+@media (max-width:480px){.acts a{width:100%}}

@@ -1,0 +1,31 @@
+@page "/me"
+@model MeModel
+<!doctype html>
+<html lang="ru">
+<head>
+<partial name="_Head" model="@("КиноМэтч — кабинет")" />
+<link rel="stylesheet" href="/css/stub.css" asp-append-version="true">
+</head>
+<body>
+<main class="stub">
+  <div class="top"><a class="logo" href="/"><i></i>КиноМэтч</a>
+    <form method="post" asp-page="/Auth" asp-page-handler="Logout"><button class="ghost" id="logout">Выйти</button></form></div>
+  <div class="hello"><div class="av" style="background:var(--@(Model.Me?.AvatarColor ?? "soda"))"><img src="/avatars/@(Model.AvatarCode).svg" alt=""></div>
+    <div><h1>Привет, @Model.Me?.Nickname</h1><p class="sub">@Model.Me?.Email · @(User.IsInRole("Admin") ? "администратор" : "участник")</p></div></div>
+  <section class="card"><h2>Мои вечера <small>@Model.Nights.Count</small></h2>
+    @if (Model.Nights.Count == 0) { <p class="sub">Пока ни одной игры. <a href="/create">Создай комнату</a> или зайди по коду друга.</p> }
+    else
+    {
+      <ul class="nights">
+      @foreach (var n in Model.Nights)
+      {
+        <li><span class="code">@n.Code</span><span>@n.Nick</span><small>@n.JoinedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small></li>
+      }
+      </ul>
+    }
+  </section>
+  <p class="sub">Полный кабинет — «Мой вкус», списки, близнецы — появится на следующем этапе.</p>
+  @if (User.IsInRole("Admin")) { <a class="btn-main" href="/admin">Админка</a> }
+</main>
+</body>
+</html>

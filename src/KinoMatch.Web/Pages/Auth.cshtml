@@ -1,0 +1,61 @@
+@page "/auth"
+@model AuthModel
+@{
+    string Bad(string f) => Model.FieldErrors.ContainsKey(f) ? " bad" : "";
+    string Err(string f, string def = "") => Model.FieldErrors.TryGetValue(f, out var e) ? e : def;
+    var night = Model.Night;
+}
+<!doctype html>
+<html lang="ru">
+<head>
+<partial name="_Head" model="@("КиноМэтч — вход и регистрация")" />
+<link rel="stylesheet" href="/css/auth.css" asp-append-version="true">
+</head>
+<body class="@(Model.After ? "isafter" : "")">
+<div class="shell">
+<main class="page@(Model.After ? " after" : "")" id="page" data-mode="@Model.Mode">
+  <div class="top"><a class="logo" href="/" style="display:flex"><i></i>КиноМэтч</a><a href="/">На главную</a></div>
+
+  @if (Model.After)
+  {
+    <div class="saved" role="status"><div class="av" style="background:var(--@Model.RegColor)"><img src="/avatars/@(Model.RegAvatar.Code).svg" alt=""></div><div><b>Итоги вечера сохранятся</b><span>@(night is { } n1 ? $"Вечер с {n1.Code} и {n1.Swipes} {Ru.Plural(n1.Swipes, "оценка", "оценки", "оценок")} перейдут в аккаунт" : "Все твои игры на этом устройстве перейдут в аккаунт")</span></div></div>
+  }
+
+  <h1 id="title">С возвращением</h1>
+  <p class="sub" id="sub">Войди, чтобы видеть свои списки и вкус</p>
+
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-m="login" aria-selected="true">Вход</button><button type="button" role="tab" data-m="register" aria-selected="false">Регистрация</button></div>
+
+  <form id="form" method="post" novalidate>
+    <input type="hidden" name="mode" id="mode" value="@Model.Mode">
+    <input type="hidden" name="after" value="@(Model.After ? "true" : "false")">
+    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl">
+    <input type="hidden" name="avatarId" id="avatarId" value="@Model.RegAvatar.Id">
+    <input type="hidden" name="color" value="@Model.RegColor">
+    <label class="f@(Bad("email"))" id="fEmail"><span>Почта</span><input id="email" name="email" type="email" autocomplete="email" placeholder="you@mail.ru" inputmode="email" maxlength="200" value="@Model.Email"><small>@Err("email")</small></label>
+    <div class="f@(Bad("pass"))" id="fPass"><span><label for="pass">Пароль</label></span><div class="pw"><input id="pass" name="password" type="password" autocomplete="current-password" placeholder="Минимум 8 символов" maxlength="100"><button type="button" id="eye" aria-label="Показать пароль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i></div><small>@Err("pass")</small></div>
+    <label class="f reg-only@(Bad("nick"))" id="fNick"><span>Ник</span><input id="nick" name="nick" maxlength="16" autocomplete="nickname" placeholder="Как тебя звать в комнатах" value="@Model.Nick"><small>@Err("nick", "До 16 символов")</small></label>
+    <div class="f reg-only"><span>Аватар</span><div class="avrow"><div class="av" style="background:var(--@Model.RegColor)"><img id="avImg" src="/avatars/@(Model.RegAvatar.Code).svg" alt=""></div><div><b id="avName">@Model.RegAvatar.Name</b><small>Закрепится за тобой во всех комнатах</small></div><a href="#" id="avNext">Сменить</a></div></div>
+    <div class="formerr@(Model.FormError != null ? " on" : "")" id="formerr" role="alert">@(Model.FormError ?? AuthModel.LoginError)</div>
+    <button class="btn-main" id="go">Войти</button>
+    <p class="terms reg-only">Нажимая «Создать аккаунт», соглашаешься с правилами сервиса. Пароль храним только в виде хеша.</p>
+  </form>
+  <p class="alt" id="alt">Нет аккаунта? <button type="button" data-m="register">Зарегистрируйся</button></p>
+</main>
+
+<aside class="perks" aria-label="Что даёт аккаунт">
+  @if (night is { } n)
+  {
+    <div class="night" aria-label="Что сохранится"><div class="av" style="width:96px;height:96px;background:var(--@n.Color)"><img src="/avatars/@(n.AvatarCode).svg" alt="" style="width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0"></div><div><small>Вечер с @n.Code · сегодня</small><b>@n.Nick</b><span class="tagr">Комната @n.Code</span><span class="tagr">@n.Swipes @Ru.Plural(n.Swipes, "оценка", "оценки", "оценок")</span></div></div>
+  }
+  <h2 id="perksT">@(Model.After ? "А ещё аккаунт помнит твой вкус" : "Аккаунт помнит твой вкус")</h2>
+  <div class="perk"><div class="ic list"><img src="/movies/1/poster.jpg" alt=""><img src="/movies/2/poster.jpg" alt=""></div><div><b>Хочу посмотреть</b><span>Фильмы со звездой из игр сами попадают в список</span></div></div>
+  <div class="perk"><div class="ic radar"><svg viewBox="0 0 64 64" width="52" aria-hidden="true"><polygon points="32,8 54,24 46,52 18,52 10,24" fill="#FFFDF7" stroke="#26221D" stroke-width="2"/><polygon points="32,16 48,26 40,44 22,46 18,28" fill="#E8412C" fill-opacity=".75" stroke="#26221D" stroke-width="2"/></svg></div><div><b>Мой вкус</b><span>Любимые жанры и годы — по твоим свайпам, без анкет</span></div></div>
+  <div class="perk"><div class="ic hist">20</div><div><b>Мои выборы</b><span>Что ты лайкал, что смотрел и как оценил</span></div></div>
+</aside>
+</div>
+<script>window.KM_AVATARS=@Json.Serialize(Model.Avatars.Select(a => new { a.Id, a.Code, a.Name }));</script>
+<script src="/js/auth.js" asp-append-version="true"></script>
+</body>
+</html>

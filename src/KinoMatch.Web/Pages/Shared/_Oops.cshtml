@@ -1,0 +1,30 @@
+@* Экран-заглушка по дизайну design/404.html. Модель: (заголовок, текст, крупная надпись) *@
+@model (string Title, string Message, string Big)
+<!doctype html>
+<html lang="ru">
+<head>
+<partial name="_Head" model="@("КиноМэтч — " + Model.Title)" />
+<link rel="stylesheet" href="/css/404.css" asp-append-version="true">
+</head>
+<body>
+<main class="box">
+  <div class="reel" aria-hidden="true">
+    <svg viewBox="0 0 300 230">
+      <g class="spin"><circle cx="150" cy="110" r="78" fill="#FFFDF7" stroke="#26221D" stroke-width="4"/><circle cx="150" cy="110" r="14" fill="#FFC23A" stroke="#26221D" stroke-width="3"/>
+        <circle cx="150" cy="62" r="18" fill="#E8412C" stroke="#26221D" stroke-width="3"/><circle cx="192" cy="134" r="18" fill="#8EC5FF" stroke="#26221D" stroke-width="3"/><circle cx="108" cy="134" r="18" fill="#9ED9C0" stroke="#26221D" stroke-width="3"/></g>
+      <path class="tape" d="M200 170 C240 190 250 215 290 220" fill="none" stroke="#26221D" stroke-width="16" stroke-linecap="round"/>
+      <path class="tape" d="M200 170 C240 190 250 215 290 220" fill="none" stroke="#FFC23A" stroke-width="10" stroke-dasharray="8 8" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="big">@Model.Big</div>
+  <h1>@Model.Title</h1>
+  <p id="msg">@Model.Message</p>
+  <div class="acts"><a class="main" href="/">На главную</a><a href="/create">Создать комнату</a></div>
+  <form class="jump" id="f"><label for="c">Шёл в комнату?</label><input id="c" maxlength="4" placeholder="KINO" autocomplete="off"></form>
+</main>
+<script>
+const c=document.getElementById('c');c.oninput=()=>c.value=c.value.toUpperCase().replace(/[^A-Z]/g,'');
+document.getElementById('f').onsubmit=e=>{e.preventDefault();if(c.value.length===4)location.href='/j/'+c.value};
+</script>
+</body>
+</html>

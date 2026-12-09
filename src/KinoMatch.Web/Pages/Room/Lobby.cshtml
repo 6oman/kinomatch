@@ -1,0 +1,51 @@
+@page "/room/{code}"
+@model KinoMatch.Web.Pages.Room.LobbyModel
+<!doctype html>
+<html lang="ru">
+<head>
+<partial name="_Head" model="@("КиноМэтч — лобби " + Model.Code)" />
+<link rel="stylesheet" href="/css/lobby.css" asp-append-version="true">
+</head>
+<body>
+<main class="screen">
+  <div class="room"><span>Лобби</span><span class="code">@Model.Code</span></div>
+  <div class="bump" id="bump" role="status"><div class="av" id="bumpAv" style="background:var(--sky)"><img id="bumpImg" src="/avatars/raccoon.svg" alt=""></div><p><b id="bumpT">Теперь ты Енот</b><span id="bumpS">Лисёнка забронировал Андрей — он зарегистрирован и только что зашёл. Ник и цвет остались твоими</span></p><button type="button" aria-label="Понятно" onclick="this.parentElement.classList.remove('on')">×</button></div>
+  <h1>Ждём старт</h1>
+  <p class="sub">Организатор нажмёт «Старт», и свайпы начнутся у всех одновременно</p>
+
+  <div class="people" id="people" role="list" aria-label="Участники, листаются вбок"></div>
+
+  <div class="arena" id="arena" tabindex="0" role="button" aria-label="Тапнуть хомяка">
+    <div class="ahead"><b>Тапни хомяка</b><span id="online"></span></div>
+    <div class="stage" id="stage">
+      <svg class="ham" viewBox="0 0 220 170" aria-hidden="true">
+        <ellipse cx="110" cy="148" rx="82" ry="18" fill="#3A332B"/>
+        <g class="body">
+          <ellipse cx="110" cy="112" rx="58" ry="52" fill="#F2B27A" stroke="#26221D" stroke-width="3"/>
+          <circle cx="70" cy="70" r="14" fill="#F2B27A" stroke="#26221D" stroke-width="3"/><circle cx="150" cy="70" r="14" fill="#F2B27A" stroke="#26221D" stroke-width="3"/>
+          <circle cx="70" cy="71" r="7" fill="#F6B3CF"/><circle cx="150" cy="71" r="7" fill="#F6B3CF"/>
+          <ellipse cx="110" cy="130" rx="36" ry="30" fill="#FFF3DE"/>
+          <circle cx="92" cy="100" r="6" fill="#26221D"/><circle cx="128" cy="100" r="6" fill="#26221D"/>
+          <circle cx="94" cy="98" r="2" fill="#fff"/><circle cx="130" cy="98" r="2" fill="#fff"/>
+          <ellipse cx="76" cy="116" rx="9" ry="6" fill="#F59AA0" opacity=".75"/><ellipse cx="144" cy="116" rx="9" ry="6" fill="#F59AA0" opacity=".75"/>
+          <ellipse cx="110" cy="111" rx="5" ry="3.5" fill="#E86B6B"/>
+          <path d="M103 117 q3.5 4 7 0 q3.5 4 7 0" fill="none" stroke="#26221D" stroke-width="2.5" stroke-linecap="round"/>
+          <ellipse cx="96" cy="138" rx="9" ry="6" fill="#F2B27A" stroke="#26221D" stroke-width="2.5"/><ellipse cx="124" cy="138" rx="9" ry="6" fill="#F2B27A" stroke="#26221D" stroke-width="2.5"/>
+        </g>
+        <path d="M24 148 Q110 176 196 148 L220 170 L0 170 Z" fill="#FFFDF7"/>
+        <path d="M28 150 Q110 172 192 150" fill="none" stroke="#26221D" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="stats">
+      <div><small>Тапов в комнате</small><strong id="all">0</strong></div>
+      <div><small>Ты натапал</small><strong id="mine">0</strong></div>
+    </div>
+  </div>
+    <section class="soon" aria-live="polite"><h2>Свайпы скоро</h2><p>Игра началась! Экран свайпов появится на следующем этапе.</p><b id="left"></b></section>
+</main>
+<script>window.KM=@Json.Serialize(Model.ClientData);</script>
+<script src="/lib/signalr.min.js"></script>
+<script src="/js/hub.js" asp-append-version="true"></script>
+<script src="/js/lobby.js" asp-append-version="true"></script>
+</body>
+</html>

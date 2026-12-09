@@ -1,0 +1,65 @@
+@page
+@functions {
+    Microsoft.AspNetCore.Html.IHtmlContent AccountLink(string? cls) =>
+        new Microsoft.AspNetCore.Html.HtmlString(User.Identity?.IsAuthenticated == true
+            ? $"<a{(cls != null ? $" class=\"{cls}\"" : "")} href=\"/me\">Кабинет</a>"
+            : $"<a{(cls != null ? $" class=\"{cls}\"" : "")} href=\"/auth\">Войти</a>");
+}
+<!doctype html>
+<html lang="ru">
+<head>
+<partial name="_Head" model="@("КиноМэтч — выберите фильм компанией")" />
+<link rel="stylesheet" href="/css/index.css" asp-append-version="true">
+</head>
+<body>
+<div class="wrap">
+  <nav><a class="logo" href="/"><i></i>КиноМэтч</a><div class="links"><a class="l" href="#how">Как это работает</a><a class="l" href="/catalog">Каталог</a>@AccountLink("l")</div></nav>
+
+  <header class="hero">
+    <div>
+      <h1 data-enter>Выберите фильм компанией за две минуты</h1>
+      <p class="lead" data-enter="2">Все свайпают фильмы со своих телефонов, как в Тиндере. Фильм, который понравился всем, появляется на большом экране — спорить больше не о чем.</p>
+      <div class="cta" data-enter="3">
+        <a class="btn-main" href="/create">Создать комнату</a>
+        <form class="join" id="join" novalidate><input id="code" maxlength="4" placeholder="KINO" autocomplete="off" aria-label="Код комнаты, 4 буквы"><button>Войти</button></form>
+      </div>
+      <p class="err" id="err" role="alert"></p>
+      <div class="fact" data-enter="3"><div><b>2:00</b>на всю колоду</div><div><b>200</b>фильмов в каталоге</div><div><b>0 ₽</b>и без регистрации</div></div>
+    </div>
+    <div class="scene" data-enter="4" aria-hidden="true">
+      <div class="tv"><iframe class="frame" src="/demo/host-v2.html?v=graph" tabindex="-1" title=""></iframe></div>
+      <div class="phone"><iframe class="frame" src="/demo/swipe.html" tabindex="-1" title=""></iframe></div>
+      <span class="sticker s1" data-enter>Мэтч!</span><span class="sticker s2" data-enter>98% совпали</span>
+    </div>
+  </header>
+</div>
+
+<section id="how"><div class="wrap">
+  <h2>Три шага от «что посмотрим?» до титров</h2>
+  <div class="steps">
+    <article class="step"><span class="n">1</span><h3>Создай комнату</h3><p>Выбери колоду или оставь «Наугад». Получишь код из четырёх букв и QR для друзей.</p><div class="pic code"><div class="tiles"><span>K</span><span>I</span><span>N</span><span>O</span></div></div></article>
+    <article class="step"><span class="n">2</span><h3>Все свайпают</h3><p>Вправо — да, влево — нет, звезда — очень хочу. Чужие ответы скрыты, пока идёт таймер.</p><div class="pic"><iframe class="frame" src="/demo/swipe.html" tabindex="-1" title="" aria-hidden="true"></iframe></div></article>
+    <article class="step"><span class="n">3</span><h3>Мэтч на экране</h3><p>Фильм, который лайкнули все, побеждает. Если таких нет — короткое голосование, ничья решается рулеткой.</p><div class="pic match"><b>МЭТЧ!</b></div></article>
+  </div>
+</div></section>
+
+<section><div class="wrap after">
+  <div>
+    <h2>А после — итоги вечера</h2>
+    <p class="lead">Кто с кем совпал по вкусу, у кого самый редкий выбор и какой фильм чуть не победил. Каждому — своя роль.</p>
+    <div class="roles"><span>Привереда</span><span>Пророк</span><span>Голос народа</span><span>Бунтарь</span><span>Душа компании</span><span>Тёмная лошадка</span><span>Флэш</span><span>Раскадровщик</span><span>Турист</span><span>Хомяковод</span></div>
+  </div>
+  <div class="shot" aria-hidden="true"><iframe class="frame" src="/demo/host-v2.html?v=compass" tabindex="-1" title=""></iframe></div>
+</div></section>
+
+<div class="wrap">
+  <div class="close">
+    <div><h2>Попкорн уже готов?</h2><p class="lead">Комната создаётся за десять секунд, друзьям хватит камеры телефона.</p></div>
+    <a class="btn-main" href="/create">Создать комнату</a>
+  </div>
+  <footer><span>КиноМэтч — учебный проект, Мосполитех, 2026</span><span>Данные о фильмах: TMDB, OMDb</span><a href="/catalog">Каталог</a>@AccountLink(null)</footer>
+</div>
+
+<script src="/js/index.js" asp-append-version="true"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+/* перенесено из design/auth.html без изменений */
+.page{max-width:440px;margin:0 auto;min-height:100dvh;padding:16px 16px 28px;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--ink-soft)}
+.top a{color:inherit;text-decoration:none}
+.logo{font:800 18px var(--display);color:var(--ink)!important}
+.saved{display:none;align-items:center;gap:12px;margin-top:18px;padding:12px 14px;background:var(--soda);border:2px solid var(--line);border-radius:18px}
+.after .saved{display:flex}
+.saved .av{width:46px;height:46px;flex:none}
+.saved b{font:800 15px var(--display);display:block}.saved span{font-size:13px}
+h1{font:800 28px/1.1 var(--display);letter-spacing:-.5px;margin:20px 0 6px}
+.sub{font-size:15px;color:var(--ink-soft);line-height:1.4}
+.tabs{display:grid;grid-template-columns:1fr 1fr;margin:20px 0 4px;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper)}
+.tabs button{border:0;background:none;padding:11px;font:600 15px var(--text);cursor:pointer;color:var(--ink)}
+.tabs button+button{border-left:2px solid var(--line)}
+.tabs button[aria-selected="true"]{background:var(--corn)}
+form{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+.f{display:block;margin-top:12px}
+.f>span{display:block;font:600 14px var(--text);margin-bottom:6px}
+.f input{width:100%;height:54px;border:2px solid var(--line);border-radius:var(--r-field);background:var(--paper);font:500 17px var(--text);color:var(--ink);padding:0 16px}
+.f input::placeholder{color:#B4A994}
+.f.bad input{border-color:var(--ketchup);background:#FFF1EC}
+.f small{display:block;font-size:13px;color:var(--ink-soft);margin-top:4px}.f small:empty{display:none}
+.f.bad small{color:var(--ketchup);font-weight:600}
+.pw{position:relative}.pw input{padding-right:56px}
+.pw button{position:absolute;right:6px;top:6px;width:42px;height:42px;border:0;border-radius:12px;background:none;cursor:pointer;display:grid;place-items:center;color:var(--ink)}
+.pw button svg{width:22px;height:22px}
+.meter{display:flex;gap:4px;margin-top:8px}.meter:not([data-s]),.meter[data-s="0"]{display:none}.meter i{flex:1;height:5px;border-radius:3px;background:#E9DFC6;transition:background .2s}
+.meter[data-s="1"] i:nth-child(-n+1){background:var(--ketchup)}.meter[data-s="2"] i:nth-child(-n+2){background:var(--corn)}.meter[data-s="3"] i:nth-child(-n+3){background:var(--ok)}
+.reg-only{display:block}.login .reg-only,.login .meter{display:none}
+.avrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:2px solid var(--line);border-radius:var(--r-field);background:var(--paper)}
+.avrow .av{width:44px;height:44px}
+.avrow b{font:600 15px var(--text)}.avrow small{display:block;font-size:12px;color:var(--ink-soft)}
+.avrow a{margin-left:auto;font:600 14px var(--text);color:var(--ink)}
+.formerr{display:none;margin-top:12px;padding:10px 14px;border:2px solid var(--ketchup);border-radius:14px;background:#FFE6DD;font-size:14px;font-weight:600;color:#A3220F}
+.formerr.on{display:block}
+.btn-main{margin-top:18px}
+.alt{font-size:14px;color:var(--ink-soft);text-align:center;margin-top:14px}
+.alt button{border:0;background:none;font:600 14px var(--text);color:var(--ink);text-decoration:underline;cursor:pointer}
+.terms{font-size:12px;color:var(--ink-soft);text-align:center;margin-top:10px;line-height:1.4}
+/* панель «что даёт аккаунт» — только на широких экранах */
+.perks{display:none}
+.night{display:none}
+@media (min-width:960px){
+  body{min-height:100vh;display:grid;place-items:center}
+  .shell{width:min(1100px,calc(100% - 64px));display:grid;grid-template-columns:440px minmax(0,1fr);gap:48px;align-items:center;padding:28px 0}
+  .page{min-height:0;padding:0;margin:0}
+  .perks{display:flex;flex-direction:column;gap:14px;padding:30px;background:var(--pink);border:2.5px solid var(--line);border-radius:30px;box-shadow:0 8px 0 var(--line)}
+  .perks h2{font:800 26px/1.15 var(--display)}
+  .perk{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:14px;background:var(--paper);border:2px solid var(--line);border-radius:20px;transition:transform .15s}
+  .perk:hover{transform:translateY(-2px) rotate(-.5deg)}
+  .perk .ic{width:64px;height:64px;border:2px solid var(--line);border-radius:16px;display:grid;place-items:center;overflow:hidden}
+  .perk b{font:800 16px var(--display);display:block;margin-bottom:3px}.perk span{font-size:14px;color:var(--ink-soft);line-height:1.35}
+  .ic.list{background:var(--corn);gap:3px;padding:8px}.ic.list img{width:28px;aspect-ratio:2/3;object-fit:cover;border:1.5px solid var(--line);border-radius:4px}
+  .ic.list{display:flex}
+  .ic.radar{background:var(--sky)}
+  .ic.hist{background:var(--soda);font:800 22px var(--display)}
+}
+.night{display:none}
+@media (min-width:960px){
+  .shell{align-items:stretch}.perks{justify-content:center}
+  .after .saved{display:none}
+  body.isafter .night{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:center;padding:14px;background:var(--paper);border:2.5px solid var(--line);border-radius:22px;box-shadow:0 5px 0 var(--line);transform:rotate(-1.5deg);margin-bottom:6px}
+  .night img{width:96px;aspect-ratio:2/3;object-fit:cover;border:2px solid var(--line);border-radius:12px}
+  .night small{font-size:13px;color:var(--ink-soft)}.night b{display:block;font:800 22px var(--display);margin:2px 0 8px}
+  .tagr{display:inline-block;font:600 13px var(--text);padding:4px 10px;margin:0 4px 4px 0;border:1.5px solid var(--line);border-radius:var(--r-pill);background:var(--corn)}
+  .tagr:nth-of-type(2){background:var(--soda)}.tagr:nth-of-type(3){background:var(--sky)}
+}
+@media (min-width:1600px) and (min-height:900px){.shell{zoom:1.25}}
+
+/* логотип: ведро попкорна + слово */.logo{font:800 26px var(--display)!important;letter-spacing:-.5px;gap:10px!important;align-items:center}.logo i,.brand i.mk{display:inline-block;flex:none;width:40px!important;height:42px!important;border:0!important;border-radius:0!important;background:url(/img/logo-mark.svg) center/contain no-repeat!important;transform:rotate(-6deg);transition:transform .25s}.logo:hover i{transform:rotate(4deg) scale(1.06)}

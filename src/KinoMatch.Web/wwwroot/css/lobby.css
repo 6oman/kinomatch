@@ -1,0 +1,57 @@
+/* перенесено из design/lobby.html без изменений */
+h1{font:800 26px/1.1 var(--display);letter-spacing:-.5px;margin:20px 0 6px}
+.sub{font-size:15px;color:var(--ink-soft);line-height:1.4}
+.people{display:flex;gap:10px;margin:18px -16px 16px;padding:0 16px 4px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}.people::-webkit-scrollbar{display:none}.p{flex:none;scroll-snap-align:start}
+.p{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;font-weight:500;width:54px}
+.p .av{width:52px;height:52px}
+.p span{max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p.new .av{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.count{font-size:13px;color:var(--ink-soft)}
+.arena{position:relative;flex:1;min-height:340px;background:var(--paper);border:2px solid var(--line);border-radius:var(--r-card);
+  box-shadow:0 6px 0 var(--line);overflow:hidden;display:flex;flex-direction:column;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.arena:focus-visible{outline:3px solid var(--ketchup);outline-offset:4px}
+.ahead{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 0}
+.ahead b{font:800 18px var(--display)}
+.ahead span{font-size:13px;color:var(--ink-soft)}
+.stage{position:relative;flex:1}
+.ham{position:absolute;left:50%;bottom:8%;width:min(300px,86%);transform:translateX(-50%)}
+.ham .body{transform-origin:50% 100%;transform:translateY(22px);transition:transform .18s cubic-bezier(.3,1.7,.5,1)}
+.arena.up .ham .body{transform:translateY(0)}
+.fly{position:absolute;width:44px;pointer-events:none;animation:fly 1s ease-out forwards}
+@keyframes fly{0%{transform:translate(-50%,0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),-170px) scale(1);opacity:0}}
+.stats{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--line)}
+.stats div{padding:12px 18px}
+.stats div+div{border-left:2px solid var(--line)}
+.stats small{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:2px}
+.stats strong{font:800 24px var(--display);font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--ink-soft);text-align:center;margin-top:16px}
+.arena{margin-bottom:6px}
+/* организатор с телефона: ?host=1 */
+.share,.hostbar,.sheet{display:none}
+.host .share{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px 14px;background:var(--paper);border:2px solid var(--line);border-radius:18px}
+.share .tiles{display:flex;gap:4px}.share .tiles span{width:29px;height:36px;display:grid;place-items:center;font:800 18px var(--display);background:var(--corn);border:2px solid var(--line);border-radius:9px}
+.share small{display:block;font-size:12px;color:var(--ink-soft)}
+.share button{margin-left:auto;flex:none;height:44px;padding:0 12px;font:600 15px var(--text);border:2px solid var(--line);border-radius:var(--r-pill);background:var(--butter);box-shadow:0 3px 0 var(--line);cursor:pointer;color:var(--ink)}
+.host .arena{min-height:240px}
+.host .hostbar{display:block;position:sticky;bottom:0;padding:14px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--butter) 30%)}
+.hostbar p{font-size:13px;color:var(--ink-soft);text-align:center;margin-top:8px}
+.sheet{position:fixed;inset:0;background:rgba(38,34,29,.55);place-items:end center;z-index:5}
+.sheet.on{display:grid}
+.sheet>div{width:100%;max-width:480px;background:var(--paper);border:2px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;padding:22px 22px calc(26px + env(safe-area-inset-bottom));text-align:center;animation:up .3s cubic-bezier(.3,1.3,.5,1)}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet h2{font:800 22px var(--display);margin-bottom:4px}
+.sheet img{width:min(78vw,300px);margin:16px auto;padding:12px;background:#fff;border:2px solid var(--line);border-radius:18px;display:block}
+.sheet .btn-main{background:var(--paper);color:var(--ink);height:52px}
+.bump{display:none;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;background:var(--corn);border:2px solid var(--line);border-radius:16px;animation:drop .5s cubic-bezier(.3,1.5,.5,1)}
+.bump.on{display:flex}.bump .av{width:44px;height:44px;flex:none}.bump p{font-size:13px;line-height:1.35}.bump b{display:block;font:800 14px var(--display)}
+.bump button{margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer}
+@keyframes drop{from{transform:translateY(-14px);opacity:0}}
+
+/* дополнения: вышедший игрок бледнеет; заглушка после старта до экрана свайпов (этап 4) */
+.p.off .av{opacity:.35;filter:grayscale(.6)}
+.bump span{display:block}
+.soon{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.started .soon{display:flex}.started .arena,.started .people,.started h1,.started .sub{display:none}
+.soon b{font:800 64px/1 var(--display);color:var(--ketchup);-webkit-text-stroke:2.5px var(--ink);paint-order:stroke;font-variant-numeric:tabular-nums}
+.soon h2{font:800 26px/1.1 var(--display)}.soon p{color:var(--ink-soft);line-height:1.4}

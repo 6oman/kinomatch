@@ -1,0 +1,16 @@
+@page "/admin"
+@* Временная админка (этап 2): доступ только с ролью Admin. Полная версия по design/admin.html — этап 6. *@
+<!doctype html>
+<html lang="ru">
+<head>
+<partial name="_Head" model="@("КиноМэтч — админка")" />
+<link rel="stylesheet" href="/css/stub.css" asp-append-version="true">
+</head>
+<body>
+<main class="stub">
+  <div class="top"><a class="logo" href="/"><i></i>КиноМэтч</a><a href="/me">Кабинет</a></div>
+  <h1>Админка</h1>
+  <p class="sub">Вы вошли как @User.Identity?.Name. Управление фильмами появится на этапе 6.</p>
+</main>
+</body>
+</html>

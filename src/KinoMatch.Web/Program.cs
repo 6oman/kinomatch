@@ -1,0 +1,57 @@
+using KinoMatch.Web.Data;
+using KinoMatch.Web.Data.Repositories;
+using KinoMatch.Web.Hubs;
+using KinoMatch.Web.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile("secrets.local.json", optional: true);
+
+builder.Services.AddRazorPages(o =>
+{
+    o.Conventions.AuthorizePage("/Me");
+    o.Conventions.AuthorizePage("/Admin", "Admin");
+    o.Conventions.AddPageRoute("/Join", "/join");
+});
+builder.Services.AddSignalR();
+// кириллица в HTML без &#x...; (разметка читается и весит меньше)
+builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
+    o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
+// ключи шифрования cookie переживают перезапуск сервиса (иначе после деплоя всех разлогинит)
+builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "keys")));
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.Cookie.Name = "km_auth";
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SameSite = SameSiteMode.Lax;
+        o.LoginPath = "/auth";
+        o.AccessDeniedPath = "/denied";
+        o.ExpireTimeSpan = TimeSpan.FromDays(30);
+        o.SlidingExpiration = true;
+    });
+builder.Services.AddAuthorization(o => o.AddPolicy("Admin", p => p.RequireRole("Admin")));
+
+builder.Services.AddSingleton<Db>();
+builder.Services.AddSingleton<MovieRepo>();
+builder.Services.AddSingleton<RoomRepo>();
+builder.Services.AddSingleton<UserRepo>();
+builder.Services.AddSingleton<GameService>();
+
+var app = builder.Build();
+
+await DbInitializer.RunAsync(app.Services, app.Logger);
+
+if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/error");
+app.UseStatusCodePagesWithReExecute("/404");
+app.UseStaticFiles();
+app.UseGuestToken();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapRazorPages();
+app.MapHub<RoomHub>("/hubs/room");
+
+app.Run();

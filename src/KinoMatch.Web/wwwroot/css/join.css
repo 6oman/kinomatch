@@ -1,0 +1,51 @@
+/* перенесено из design/join.html без изменений */
+h1{font:800 26px/1.1 var(--display);letter-spacing:-.5px;margin:22px 0 16px}
+.who{display:flex;gap:14px;align-items:center}
+.who .av{width:76px;height:76px;flex:none;transition:background .2s}
+.field{flex:1;position:relative}
+.field input{width:100%;height:56px;border:2px solid var(--line);border-radius:var(--r-field);background:var(--paper);
+  font:600 18px var(--text);color:var(--ink);padding:0 52px 0 16px}
+.field input::placeholder{color:#B4A994;font-weight:500}
+.field .left{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:var(--ink-soft);margin:8px 0 0 90px;min-height:18px}
+.hint.err{color:var(--ketchup);font-weight:600}
+h2{font:600 15px var(--display);margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pick{position:relative;aspect-ratio:1;border:2px solid var(--line);border-radius:20px;background:var(--paper);padding:6px;cursor:pointer;
+  transition:transform .12s,box-shadow .12s}
+.pick img{width:100%;height:100%;display:block}
+.pick:hover{transform:translateY(-2px);box-shadow:0 3px 0 var(--line)}
+.pick[aria-pressed="true"]{background:var(--corn);box-shadow:0 4px 0 var(--line);transform:translateY(-2px)}
+.pick[aria-pressed="true"]::after{content:"";position:absolute;right:-7px;top:-7px;width:22px;height:22px;border-radius:50%;
+  background:var(--ketchup) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/14px no-repeat;border:2px solid var(--line)}
+.pick:disabled{cursor:not-allowed;background:#EFE5CC;border-style:dashed;border-color:#B4A994}
+.pick:disabled img{opacity:.28;filter:grayscale(1)}
+.pick:disabled:hover{transform:none;box-shadow:none}
+.pick .tag{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font-size:11px;font-weight:600;background:var(--ink);color:var(--paper);
+  border-radius:6px;padding:1px 6px;white-space:nowrap}
+.colors{display:flex;gap:12px;padding:6px 0 0 6px}
+.sw{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer;transition:transform .12s}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--butter),0 0 0 6px var(--ink);transform:scale(1.04)}
+.go{margin-top:auto;padding-top:22px}
+.seats{font:600 13px var(--text);padding:4px 10px;border:2px solid var(--line);border-radius:var(--r-pill);background:var(--paper)}
+.seats.few{background:var(--corn)}
+.mine{display:none;align-items:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--soda);border:2px solid var(--line);border-radius:18px}
+.reg .mine{display:flex}.reg #pickers{display:none}.reg.other #pickers{display:block}
+.mine{flex-wrap:wrap}.mine p{flex:1;min-width:0;font-size:14px;line-height:1.35}.mine b{display:block;font:800 15px var(--display)}
+.mine button{flex-basis:100%;text-align:left;padding:0 0 0 64px;border:0;background:none;font:600 14px var(--text);text-decoration:underline;cursor:pointer;color:var(--ink)}
+.pick .lock{position:absolute;right:-6px;top:-6px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:12px}
+/* комната заполнена */
+.full{display:none;flex:1;flex-direction:column;align-items:center;text-align:center;padding-top:10px}
+.isfull .full{display:flex}.isfull .form{display:none}
+.seatgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:220px;margin:10px auto 18px;transform:rotate(-3deg)}
+.seatgrid i{aspect-ratio:1;border:2px solid var(--line);border-radius:50%;background:var(--bg) center/80% no-repeat;opacity:.9}
+.full h1{margin:0}.full .big{font:800 54px/1 var(--display);color:var(--ketchup);-webkit-text-stroke:2.5px var(--ink);paint-order:stroke;margin:6px 0 10px}
+.full p{color:var(--ink-soft);line-height:1.45;font-size:15px;max-width:22em}
+.full .acts{width:100%;margin-top:auto;padding-top:22px;display:grid;gap:10px}
+.full .ghost{height:54px;border:2px solid var(--line);border-radius:var(--r-pill);background:var(--paper);font:600 16px var(--text);color:var(--ink);text-decoration:none;display:grid;place-items:center;box-shadow:0 4px 0 var(--line)}
+
+/* дополнение: ввод кода на /join (без кода в адресе) */
+.codeform{display:flex;flex-direction:column;flex:1}
+.codeform .field input{font:800 30px var(--display);letter-spacing:8px;text-transform:uppercase;text-align:center;height:70px;padding:0 16px}
+.codehint{margin-left:0}
+.bigerr{margin:6px 0 0;min-height:0}

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>КиноМэтч — экран организатора, версия 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/tokens.css">
+<style>
+body{height:100vh;overflow:hidden}
+.wall{height:100vh;display:grid;grid-template-rows:auto 1fr;gap:18px;padding:22px 32px 28px}
+.bar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:14px;font:800 22px var(--display)} .brand .code{font-size:22px;padding:4px 14px}
+.timeline{height:18px;border:2.5px solid var(--line);border-radius:var(--r-pill);background:var(--paper);overflow:hidden}
+.timeline i{display:block;height:100%;width:62%;border-right:2.5px solid var(--line);background:repeating-linear-gradient(-45deg,var(--ketchup) 0 10px,var(--paper) 10px 20px);transition:width 1s linear}
+.clock{font:800 56px/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,380px);gap:20px;min-height:0}
+.panel{background:var(--paper);border:2.5px solid var(--line);border-radius:24px;box-shadow:0 6px 0 var(--line);padding:16px 20px;display:flex;flex-direction:column;min-height:0}
+.panel h2{font:800 18px var(--display)}
+.stagehead{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.tabs{display:flex;gap:6px;background:var(--butter);border:2px solid var(--line);border-radius:var(--r-pill);padding:4px}
+.tabs button{position:relative;overflow:hidden;font:600 15px var(--text);border:0;border-radius:var(--r-pill);padding:7px 16px;background:none;cursor:pointer;color:var(--ink)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.tabs button[aria-selected="true"]::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:2px;background:var(--corn);transform-origin:left;animation:cycle 15s linear}
+@keyframes cycle{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.deck{font-size:14px;color:var(--ink-soft)} .deck b{color:var(--ink)}
+.stage{position:relative;flex:1;min-height:0}
+.view{position:absolute;inset:0;opacity:0;transform:scale(.97);transition:opacity .5s,transform .5s;pointer-events:none;display:grid}
+.view.on{opacity:1;transform:none;pointer-events:auto}
+.view svg{width:100%;height:100%}
+.split{grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:center}
+.side{display:flex;flex-direction:column;gap:12px}
+.why{font-size:15px;line-height:1.45;color:var(--ink-soft)} .why b{color:var(--ink)}
+.quad{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.quad .dot{width:14px;height:14px;border-radius:4px;border:2px solid var(--line)}
+.quad b{font:800 15px var(--display)} .quad .who{grid-column:2;font-size:13px;color:var(--ink-soft)}
+.plaque{display:flex;align-items:center;gap:14px;background:var(--corn);border:2.5px solid var(--line);border-radius:18px;padding:10px 16px;margin-top:10px;min-height:72px}
+.plaque .duo{display:flex}.plaque .av{width:46px;height:46px}.plaque .av+.av{margin-left:-14px}
+.plaque .lab{font-size:14px;font-weight:600}.plaque .who{font:800 19px var(--display)}.plaque .pct{margin-left:auto;font:800 32px var(--display)}
+.legend{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-soft)}
+.legend{font-size:15px;font-weight:600;white-space:nowrap}.legend i{width:200px;height:14px;border-radius:7px;border:2px solid var(--line);background:linear-gradient(90deg,#B9C6D6,#8EC5FF,#5FC9A8,#FFC23A,#FF8A4C,#E8412C)}
+.edge{stroke-linecap:round;transition:opacity .8s,stroke .8s}
+/* топ */
+.right{display:flex;flex-direction:column;gap:20px;min-height:0}
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end;margin-top:12px}
+.place{display:flex;flex-direction:column;align-items:center;gap:8px}
+.place .poster{width:100%;aspect-ratio:2/3;border:2.5px solid var(--line);border-radius:12px;overflow:hidden;background:#cfd6da;position:relative}
+.place .poster img{width:100%;height:100%;object-fit:cover;filter:blur(10px) saturate(1.2);transform:scale(1.3)}
+.place .poster span{position:absolute;inset:0;display:grid;place-items:center;font:800 40px var(--display);color:var(--paper);text-shadow:0 2px 0 var(--ink)}
+.place.p1 .poster{border-color:var(--ketchup);box-shadow:0 0 0 3px var(--ketchup)}
+.place .likes{font:800 20px var(--display);display:flex;align-items:center;gap:5px} .place .likes svg{width:20px;height:20px;fill:var(--ketchup)}
+.place .bar2{width:100%;height:8px;background:var(--butter);border-radius:4px;overflow:hidden} .place .bar2 i{display:block;height:100%;background:var(--ketchup);transition:width .6s}
+.gap{font-size:14px;color:var(--ink-soft);margin-top:12px;text-align:center}
+.thermo{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px}
+.thermo .t{height:24px;border:2.5px solid var(--line);border-radius:var(--r-pill);background:var(--paper);overflow:hidden}
+.thermo .t i{display:block;height:100%;width:68%;background:var(--corn);border-right:2.5px solid var(--line);transition:width .8s}
+.thermo strong{font:800 30px var(--display)} .thermo p{grid-column:1/-1;font-size:14px;color:var(--ink-soft)}
+.demo{font-size:13px;color:var(--ink-soft);display:flex;gap:6px;align-items:center}
+.demo select{font:inherit;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);padding:2px 6px}
+.halo{transform-box:fill-box;transform-origin:center;animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.07);opacity:.9}}
+@media (prefers-reduced-motion:reduce){.halo{animation:none}}
+</style>
+<style>/* логотип: ведро попкорна + слово */.logo{font:800 26px var(--display)!important;letter-spacing:-.5px;gap:10px!important;align-items:center}.logo i,.brand i.mk{display:inline-block;flex:none;width:40px!important;height:42px!important;border:0!important;border-radius:0!important;background:url(/img/logo-mark.svg) center/contain no-repeat!important;transform:rotate(-6deg);transition:transform .25s}.logo:hover i{transform:rotate(4deg) scale(1.06)}</style>
+</head>
+<body>
+<div class="wall">
+  <header class="bar">
+    <div class="brand"><i class="mk"></i>КиноМэтч <span class="code">KINO</span></div>
+    <div class="timeline"><i id="tl"></i></div>
+    <div class="clock" id="clock">0:58</div>
+  </header>
+  <div class="grid">
+    <section class="panel">
+      <div class="stagehead">
+        <div class="tabs" role="tablist" aria-label="Вид">
+          <button role="tab" data-v="graph" aria-selected="true">Связи</button>
+          <button role="tab" data-v="compass" aria-selected="false">Компас</button>
+          <button role="tab" data-v="cube" aria-selected="false">Куб</button>
+        </div>
+        <span class="legend" id="legend"><span>мало общего</span><svg width="170" height="22" aria-hidden="true"><line x1="4" y1="11" x2="28" y2="11" stroke="#26221D" stroke-width="1.2" opacity=".2" stroke-linecap="round"/><line x1="38" y1="11" x2="62" y2="11" stroke="#26221D" stroke-width="2.6" opacity=".32" stroke-linecap="round"/><line x1="72" y1="11" x2="96" y2="11" stroke="#26221D" stroke-width="4.6" opacity=".48" stroke-linecap="round"/><line x1="106" y1="11" x2="130" y2="11" stroke="#26221D" stroke-width="7.2" opacity=".66" stroke-linecap="round"/><line x1="140" y1="11" x2="166" y2="11" stroke="#26221D" stroke-width="10.5" opacity=".85" stroke-linecap="round"/></svg><span>много общего</span></span>
+        <label class="demo">демо, колода: <select id="deckSel"></select></label>
+      </div>
+      <div class="stage">
+        <div class="view on" id="v-graph"><svg id="graph" viewBox="0 0 900 490" role="img" aria-label="Граф совместимости"></svg></div>
+        <div class="view split" id="v-compass"><svg id="compass" viewBox="0 0 520 470" role="img" aria-label="Кино-компас"></svg><div class="side" id="cSide"></div></div>
+        <div class="view split" id="v-cube"><svg id="cube" viewBox="0 0 520 470" role="img" aria-label="Куб вкусов" style="cursor:grab;touch-action:none"></svg><div class="side" id="kSide"></div></div>
+      </div>
+      <div class="plaque" id="plaque"></div>
+    </section>
+    <div class="right">
+      <section class="panel">
+        <h2>Топ — откроем в финале</h2>
+        <div class="podium" id="podium"></div>
+        <p class="gap" id="gap"></p>
+      </section>
+      <section class="panel">
+        <div class="thermo"><div class="t"><i id="th"></i></div><strong id="thv">68%</strong><p>Градусник согласия: насколько компания близка к общему фильму</p></div>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const INK=css('--ink'),RED=css('--ketchup');
+// акцент самой сыгранной пары: ?acc=gold|corn|mint|pink|sky|ketchup
+const ACCS={corn:['#FFC23A','#26221D'],sky:['#3E86D6','#FFFDF7'],azure:['#2B8FD9','#FFFDF7'],cobalt:['#2F6FD0','#FFFDF7'],cornflower:['#5B8DEF','#FFFDF7'],denim:['#2E5FA8','#FFFDF7'],sea:['#1F8AAE','#FFFDF7'],gold:['#D9A21B','#26221D'],ketchup:['#E8412C','#FFFDF7']};
+const Q=new URLSearchParams(location.search);let [ACC,ACCT]=ACCS[Q.get('acc')]||ACCS.corn,ALL=Q.get('all')==='1';
+// 5 ступеней толщины: связи раскладываются по месту в рейтинге, чтобы и 81% vs 84% были видны
+const W=[1.2,2.6,4.6,7.2,10.5],OP=[.2,.32,.48,.66,.85];
+// ?pal=corn|coral|ketchup|mix — сила связи насыщенностью одного цвета, 5 ступеней
+const PALS={corn:['#FFF1C9','#FFE08A','#FFC23A','#F2A20C','#D98200'],coral:['#FFE3DB','#FFC2B3','#FF9E88','#F57859','#DE5536'],
+ketchup:['#FADBD4','#F5ADA0','#EE7864','#E8412C','#B5230F'],mix:['#FFE7A3','#FFC23A','#FF9E5E','#F2643C','#D3301B']};
+const PAL=PALS[Q.get('pal')];
+if(PAL&&!Q.get('acc')){ACC=PAL[4];ACCT=Q.get('pal')==='corn'?'#26221D':'#FFFDF7'}
+// по умолчанию: цвет бежевый→жёлтый→коралл→красный, толщина лишь подчёркивает цвет
+const V1=!PAL&&!Q.get('acc');if(V1)ACC='#B5230F';
+const P=[["Андрей","fox","--soda"],["Маша","panda","--pink"],["Тимур","owl","--corn"],["Лена","koala","--sky"],["Даня","popcorn","--coral"],
+["Ксюша","rabbit","--paper"],["Олег","bear","--soda"],["Вика","strawberry","--sky"],["Стёпа","frog","--corn"],["Аня","cat","--pink"]];
+const n=P.length, av=(a,c)=>`<div class="av" style="background:var(${c})"><img src="/avatars/${a}.svg" alt=""></div>`;
+
+/* ---------- оси под колоду ---------- */
+const AXES=[{id:"pop",a:"Мейнстрим",b:"Нишевое",how:"популярности"},{id:"mood",a:"Лёгкое",b:"Тяжёлое",how:"настроению"},{id:"era",a:"Классика",b:"Новинки",how:"году выпуска"},
+{id:"len",a:"Короткое",b:"Длинное",how:"длительности"},{id:"real",a:"Жизненное",b:"Фантазия",how:"реалистичности"},{id:"geo",a:"Наше",b:"Зарубежное",how:"стране"}];
+const DECKS={sci:{name:"Фантастика 2010-х",v:{pop:.8,mood:.6,era:.1,len:.7,real:.2,geo:.3}},
+com:{name:"Комедии всех лет",v:{pop:.4,mood:.2,era:.9,len:.3,real:.5,geo:.8}},
+mix:{name:"Микс из 200 фильмов",v:{pop:.7,mood:.9,era:.6,len:.2,real:.75,geo:.4}}};
+const NAMES={"Мейнстрим|Лёгкое":"Попкорн","Нишевое|Лёгкое":"Чудаки","Мейнстрим|Тяжёлое":"Эпики","Нишевое|Тяжёлое":"Синефилы",
+"Классика|Лёгкое":"Ностальгики","Новинки|Лёгкое":"Трендсеттеры","Классика|Тяжёлое":"Архивариусы","Новинки|Тяжёлое":"Фестивальщики",
+"Мейнстрим|Длинное":"Марафонцы","Нишевое|Длинное":"Медитаторы","Мейнстрим|Короткое":"Спринтеры","Нишевое|Короткое":"Охотники за редкостями",
+"Наше|Классика":"Хранители","Зарубежное|Классика":"Голливуд-олды","Наше|Новинки":"Патриоты премьер","Зарубежное|Новинки":"Глобалисты",
+"Мейнстрим|Жизненное":"Реалисты","Мейнстрим|Фантазия":"Мечтатели","Нишевое|Жизненное":"Документалисты","Нишевое|Фантазия":"Сказочники",
+"Лёгкое|Жизненное":"Ситкомщики","Тяжёлое|Жизненное":"Драматурги","Лёгкое|Фантазия":"Мультяшки","Тяжёлое|Фантазия":"Мрачные мечтатели",
+"Классика|Жизненное":"Летописцы","Новинки|Фантазия":"Футуристы","Классика|Фантазия":"Сказочники старой школы","Новинки|Жизненное":"Хроникёры",
+"Наше|Мейнстрим":"Народный зритель","Зарубежное|Мейнстрим":"Блокбастерщики","Наше|Нишевое":"Знатоки отечественного","Зарубежное|Нишевое":"Импортные гурманы",
+"Лёгкое|Наше":"Новогодний зритель","Лёгкое|Зарубежное":"Ромком-фанаты","Тяжёлое|Наше":"Душевные","Тяжёлое|Зарубежное":"Нуарщики",
+"Классика|Короткое":"Кинолюбители старой школы","Новинки|Короткое":"Скроллеры","Классика|Длинное":"Эпопейщики","Новинки|Длинное":"Сериальщики"};
+const nameOf=(x,y)=>NAMES[x+"|"+y]||NAMES[y+"|"+x]||`${x} + ${y.toLowerCase()}`;
+const val=P.map((_,i)=>{const c=i%3;return Object.fromEntries(AXES.map((a,k)=>[a.id,Math.max(-.9,Math.min(.9,((k+c)%3-1)*.55+(Math.random()-.5)*.6))]))});
+let deck="sci", ax=[];
+function pickAxes(){const v=DECKS[deck].v;ax=[...AXES].sort((a,b)=>v[b.id]-v[a.id]).slice(0,3)}
+const QC=["#FFC23A","#9ED9C0","#FF8A76","#8EC5FF"];
+
+/* ---------- граф ---------- */
+const gsv=document.getElementById('graph'),GX=450,GY=248,RX=396,RY=178;
+const taste=P.map((_,i)=>{const c=[[1,.2,.1],[.1,1,.3],[.2,.2,1]][i%3];return c.map(v=>v+Math.random()*.45)});
+const sim=(a,b)=>{let d=0,x=0,y=0;for(let k=0;k<3;k++){d+=a[k]*b[k];x+=a[k]*a[k];y+=b[k]*b[k]}return d/Math.sqrt(x*y)};
+const gp=P.map((_,k)=>{const a=-Math.PI/2+k*2*Math.PI/n;return[GX+RX*Math.cos(a),GY+RY*Math.sin(a),a]});
+const ST=[[233,223,198],[255,194,58],[255,138,118],[232,65,44]];
+const colr=v=>{v=Math.max(0,Math.min(.999,v));const x=v*(ST.length-1),i=Math.floor(x),f=x-i,a=ST[i],b=ST[i+1];return`rgb(${a.map((c,k)=>Math.round(c+(b[k]-c)*f)).join(',')})`};
+const key=(i,j)=>`e${i}_${j}`;
+{const MOV=!matchMedia('(prefers-reduced-motion: reduce)').matches,an=(v,d,b)=>MOV?`<animate attributeName="stop-color" values="${v}" dur="${d}s" begin="${b}s" repeatCount="indefinite"/>`:'';
+ let s=`<defs><linearGradient id="gBest" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B5230F">${an('#B5230F;#E8412C;#FF8A76;#E8412C;#B5230F',4,0)}</stop><stop offset=".5" stop-color="#E8412C">${an('#E8412C;#FF8A76;#E8412C;#B5230F;#E8412C',4,0)}</stop><stop offset="1" stop-color="#FF8A76">${an('#FF8A76;#E8412C;#B5230F;#E8412C;#FF8A76',4,0)}</stop></linearGradient>
+ <linearGradient id="gHalo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A76"/><stop offset=".5" stop-color="#FFC23A"/><stop offset="1" stop-color="#E8412C"/>${MOV?'<animateTransform attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="6s" repeatCount="indefinite"/>':''}</linearGradient></defs><g id="edges">`;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)s+=`<line class="edge" id="${key(i,j)}" x1="${gp[i][0]}" y1="${gp[i][1]}" x2="${gp[j][0]}" y2="${gp[j][1]}" stroke-width="5" opacity="0"/>`;
+ s+=`<line id="bestU" stroke="${INK}" stroke-width="${V1?0:15}" stroke-linecap="round"/><line id="bestL" stroke="${V1?'url(#gBest)':ACC}" stroke-width="${V1?7:9}" stroke-linecap="round"/></g><g id="rings"></g>`;
+ P.forEach((p,i)=>{const[x,y,a]=gp[i],lx=GX+(RX+44)*Math.cos(a),ly=GY+(RY+50)*Math.sin(a)+7,anc=Math.abs(Math.cos(a))<.3?'middle':(Math.cos(a)>0?'start':'end');
+  s+=`<circle cx="${x}" cy="${y}" r="28" fill="${css(p[2])}" stroke="${INK}" stroke-width="2.5"/><image href="/avatars/${p[1]}.svg" x="${x-26}" y="${y-26}" width="52" height="52"/><text x="${x}" y="${Math.sin(a)<-.9?y-50:y+60}" text-anchor="middle" font-family="Onest" font-weight="600" font-size="18" fill="${INK}" stroke="#FFFDF7" stroke-width="6" stroke-linejoin="round" paint-order="stroke">${p[0]}</text>`});
+ s+=`<g id="badge" style="transition:transform .8s"><rect x="-40" y="-20" width="80" height="40" rx="20" fill="${V1?css('--paper'):ACC}" stroke="${V1?ACC:INK}" stroke-width="3"/><text id="bpct" y="7" text-anchor="middle" font-family="Unbounded" font-weight="800" font-size="19" fill="${V1?ACC:ACCT}"></text></g>`;
+ gsv.innerHTML=s}
+const LOW=Q.get('mood')==='low';const pct=v=>Math.round(LOW?16+v*32:40+v*58); // ?mood=low — демо «разношёрстной» компании
+let best;
+function drawGraph(){const E=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)E.push([i,j,sim(taste[i],taste[j])]);
+  E.sort((a,b)=>a[2]-b[2]);best=E[E.length-1];const m=E.length;
+  // Динамическая покраска: 75% — место пары внутри этой компании (min…max её процентов), 25% — абсолютный процент.
+  // В слабой компании лучшая пара всё равно тёплая (коралл-красный), в сильной 95% краснее, чем 80%.
+  const P0=pct(E[0][2]),P1=pct(E[m-1][2]),span=Math.max(P1-P0,8);
+  const heat=x=>Math.min(1,Math.max(0,.75*(x-P0)/span+.25*(x-20)/70));
+  E.forEach(([i,j],r)=>{const el=document.getElementById(key(i,j)),k=r/(m-1);const th=ALL?0:.65,kk=Math.max(0,(k-th)/(1-th)),st=Math.min(4,Math.floor(kk*5));if(PAL){el.style.opacity=k<th?0:1;el.style.stroke=PAL[st];el.style.strokeWidth=5}else if(V1){const t1=ALL?0:.55,c=heat(pct(E[r][2]));el.style.opacity=k<t1?0:1;el.style.stroke=colr(Math.pow(c,1.6));el.style.strokeWidth=2.5+c*2.5}else{el.style.opacity=k<th?0:OP[st];el.style.stroke=INK;el.style.strokeWidth=W[st]}document.getElementById('edges').appendChild(el)});
+  const[a,b]=best;document.getElementById(key(a,b)).style.opacity=0;['bestU','bestL','gBest'].forEach(id=>{const l=document.getElementById(id);l.setAttribute('x1',gp[a][0]);l.setAttribute('y1',gp[a][1]);l.setAttribute('x2',gp[b][0]);l.setAttribute('y2',gp[b][1])});
+  document.getElementById('badge').style.transform=`translate(${(gp[a][0]+gp[b][0])/2}px,${(gp[a][1]+gp[b][1])/2}px)`;document.getElementById('bpct').textContent=pct(best[2])+'%';
+  document.getElementById('rings').innerHTML=V1?[a,b].map(i=>`<circle class="halo" cx="${gp[i][0]}" cy="${gp[i][1]}" r="43" fill="url(#gHalo)" opacity=".75"/>`).join(''):[a,b].map(i=>`<circle cx="${gp[i][0]}" cy="${gp[i][1]}" r="37" fill="none" stroke="${V1?'none':INK}" stroke-width="9"/><circle cx="${gp[i][0]}" cy="${gp[i][1]}" r="37" fill="none" stroke="${ACC}" stroke-width="5"/>`).join('')}
+
+/* ---------- 2D-компас ---------- */
+const csv=document.getElementById('compass'),C0=[260,235],HS=200;
+const center=()=>ax.map(a=>P.reduce((s,_,i)=>s+val[i][a.id],0)/n);
+function drawCompass(){const[X,Y]=ax,toX=v=>C0[0]+v*HS,toY=v=>C0[1]-v*HS;
+  const q=[[X.a,Y.a,-1,1],[X.b,Y.a,1,1],[X.a,Y.b,-1,-1],[X.b,Y.b,1,-1]];
+  let s='';q.forEach(([,,sx,sy],k)=>s+=`<rect x="${sx<0?C0[0]-HS:C0[0]}" y="${sy>0?C0[1]-HS:C0[1]}" width="${HS}" height="${HS}" fill="${QC[k]}" opacity=".22"/>`);
+  s+=`<rect x="${C0[0]-HS}" y="${C0[1]-HS}" width="${HS*2}" height="${HS*2}" fill="none" stroke="${INK}" stroke-width="2.5" rx="6"/>`;
+  [-.5,.5].forEach(t=>{s+=`<line x1="${toX(t)}" y1="${C0[1]-HS}" x2="${toX(t)}" y2="${C0[1]+HS}" stroke="#D9CBA8" stroke-dasharray="3 5"/><line x1="${C0[0]-HS}" y1="${toY(t)}" x2="${C0[0]+HS}" y2="${toY(t)}" stroke="#D9CBA8" stroke-dasharray="3 5"/>`});
+  s+=`<line x1="${C0[0]}" y1="${C0[1]-HS}" x2="${C0[0]}" y2="${C0[1]+HS}" stroke="${INK}" stroke-width="2"/><line x1="${C0[0]-HS}" y1="${C0[1]}" x2="${C0[0]+HS}" y2="${C0[1]}" stroke="${INK}" stroke-width="2"/>`;
+  const pole=(t,x,y,anc)=>`<text x="${x}" y="${y}" text-anchor="${anc}" font-family="Unbounded" font-weight="800" font-size="13" fill="${INK}">${t}</text>`;
+  s+=pole(Y.a,C0[0],C0[1]-HS-10,"middle")+pole(Y.b,C0[0],C0[1]+HS+22,"middle")+pole(X.a,C0[0]-HS+8,C0[1]-8,"start")+pole(X.b,C0[0]+HS-8,C0[1]-8,"end");
+  q.forEach(([x,y,sx,sy])=>s+=`<text x="${sx<0?C0[0]-HS+12:C0[0]+HS-12}" y="${sy>0?C0[1]-HS+24:C0[1]+HS-12}" text-anchor="${sx<0?'start':'end'}" font-family="Unbounded" font-weight="800" font-size="12" fill="${INK}" opacity=".5">${nameOf(x,y)}</text>`);
+  const cc=center();s+=`<circle cx="${toX(cc[0])}" cy="${toY(cc[1])}" r="42" fill="${RED}" opacity=".12"/><circle cx="${toX(cc[0])}" cy="${toY(cc[1])}" r="9" fill="${RED}" stroke="${INK}" stroke-width="2"/>`;
+  P.forEach((p,i)=>{const x=toX(val[i][X.id]),y=toY(val[i][Y.id]);s+=`<g style="transition:transform .8s"><circle cx="${x}" cy="${y}" r="20" fill="${css(p[2])}" stroke="${INK}" stroke-width="2.5"/><image href="/avatars/${p[1]}.svg" x="${x-19}" y="${y-19}" width="38" height="38"/></g>`});
+  csv.innerHTML=s;
+  const members=k=>P.filter((_,i)=>Math.sign(val[i][X.id]||1)===q[k][2]&&Math.sign(val[i][Y.id]||1)===q[k][3]).map(p=>p[0]);
+  document.getElementById('cSide').innerHTML=`<p class="why">Оси подобраны под колоду <b>«${DECKS[deck].name}»</b>: сильнее всего её фильмы различаются по <b>${X.how}</b> и <b>${Y.how}</b>.</p>`+
+   q.map(([x,y],k)=>`<div class="quad"><i class="dot" style="background:${QC[k]}"></i><b>${nameOf(x,y)}</b><span class="who">${members(k).join(', ')||'пока никого'}</span></div>`).join('')}
+
+/* ---------- 3D-куб ---------- */
+const ksv=document.getElementById('cube');let ry=.6,rx=-.35,drag=null;
+const V=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],ED=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+function pr([x,y,z]){let c=Math.cos(ry),s=Math.sin(ry);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(rx);s=Math.sin(rx);[y,z]=[y*c-z*s,y*s+z*c];const f=4.6/(4.6+z);return[260+x*112*f,238-y*112*f,z,f]}
+function drawCube(){let s='';const fl=[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]].map(pr);
+  s+=`<polygon points="${fl.map(p=>p[0]+','+p[1]).join(' ')}" fill="${css('--butter')}" stroke="none"/>`;
+  ED.forEach(([a,b])=>{const p=pr(V[a]),q=pr(V[b]);s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${INK}" stroke-width="2" opacity="${.25+.4*((2-p[2]-q[2])/4)}"/>`});
+  ax.forEach((a,k)=>{[[-1.32,a.a],[1.32,a.b]].forEach(([t,lab])=>{const v=[0,0,0];v[k]=t;const p=pr(v);s+=`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" font-family="Unbounded" font-weight="800" font-size="${12*p[3]+1}" fill="${INK}" opacity="${.5+.5*p[3]}">${lab}</text>`})});
+  const pts=P.map((p,i)=>[pr(ax.map(a=>val[i][a.id])),p,i]).sort((a,b)=>b[0][2]-a[0][2]);
+  pts.forEach(([q,p,i])=>{const v=ax.map(a=>val[i][a.id]);v[1]=-1;const sh=pr(v);
+    s+=`<ellipse cx="${sh[0]}" cy="${sh[1]}" rx="${12*sh[3]}" ry="${4*sh[3]}" fill="${INK}" opacity=".15"/><line x1="${q[0]}" y1="${q[1]}" x2="${sh[0]}" y2="${sh[1]}" stroke="${INK}" stroke-dasharray="2 4" opacity=".3"/>
+    <circle cx="${q[0]}" cy="${q[1]}" r="${20*q[3]}" fill="${css(p[2])}" stroke="${INK}" stroke-width="2.5"/><image href="/avatars/${p[1]}.svg" x="${q[0]-19*q[3]}" y="${q[1]-19*q[3]}" width="${38*q[3]}" height="${38*q[3]}"/>`});
+  const g=pr(center());s+=`<circle cx="${g[0]}" cy="${g[1]}" r="${10*g[3]}" fill="${RED}" stroke="${INK}" stroke-width="2"/>`;ksv.innerHTML=s}
+function cubeSide(){document.getElementById('kSide').innerHTML=`<p class="why">Третья ось добавляет то, чего не видно на компасе. Для колоды <b>«${DECKS[deck].name}»</b>:</p>`+
+  ax.map((a,k)=>`<div class="quad"><i class="dot" style="background:${QC[k]}"></i><b>${a.a} ↔ ${a.b}</b><span class="who">по ${a.how}</span></div>`).join('')+`<p class="why">Красная точка — центр компании. Фильмы рядом с ней понравятся большинству.</p>`}
+ksv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];ksv.setPointerCapture(e.pointerId)});
+ksv.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-drag[0])*.01;rx=Math.max(-1.2,Math.min(1.2,rx+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]});
+ksv.addEventListener('pointerup',()=>drag=null);
+function spin(){if(cur==='cube'){if(!drag&&!matchMedia('(prefers-reduced-motion: reduce)').matches)ry+=.005;drawCube()}requestAnimationFrame(spin)}
+
+/* ---------- плашка под сценой ---------- */
+function plaque(){const el=document.getElementById('plaque');
+  if(cur==='graph'){const A=P[best[0]],B=P[best[1]];el.innerHTML=`<div class="duo">${av(A[1],A[2])}${av(B[1],B[2])}</div><div><div class="lab">Самая сыгранная пара</div><div class="who">${A[0]} и ${B[0]}</div></div><div class="pct">${pct(best[2])}%</div>`;return}
+  const cc=center(),d=i=>ax.slice(0,cur==='cube'?3:2).reduce((s,a,k)=>s+(val[i][a.id]-cc[k])**2,0),near=[...P.keys()].sort((a,b)=>d(a)-d(b))[0],far=[...P.keys()].sort((a,b)=>d(b)-d(a))[0];
+  const[X,Y]=ax,tag=nameOf(cc[0]<0?X.a:X.b,cc[1]>0?Y.a:Y.b);
+  el.innerHTML=`<div class="duo">${av(P[near][1],P[near][2])}</div><div><div class="lab">Компания в целом — «${tag}». Ближе всех к центру</div><div class="who">${P[near][0]}</div></div><div style="margin-left:auto;text-align:right"><div class="lab">Дальше всех</div><div class="who">${P[far][0]}</div></div>`}
+
+/* ---------- переключение ---------- */
+let cur='graph',timer;
+const tabs=[...document.querySelectorAll('.tabs button')];
+function show(v){cur=v;tabs.forEach(t=>{const on=t.dataset.v===v;t.setAttribute('aria-selected',on);if(on){t.style.animation='none';void t.offsetWidth;t.style.animation=''}});
+  document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));
+  document.getElementById('legend').style.visibility=v==='graph'?'visible':'hidden';plaque();clearTimeout(timer);timer=setTimeout(()=>show(['graph','compass','cube'][(['graph','compass','cube'].indexOf(v)+1)%3]),15000)}
+tabs.forEach(t=>t.onclick=()=>show(t.dataset.v));
+document.addEventListener('keydown',e=>{const m={'1':'graph','2':'compass','3':'cube'}[e.key];if(m)show(m)});
+if(V1)document.querySelector('#legend svg').outerHTML='<i style="width:170px;height:12px;border-radius:6px;border:2px solid #26221D;background:linear-gradient(90deg,#E9DFC6,#FFC23A,#FF8A76,#E8412C)"></i>';
+if(PAL)document.querySelector('#legend svg').outerHTML='<span style="display:flex;gap:4px">'+PAL.map(c=>`<span style="width:28px;height:14px;border-radius:4px;border:2px solid #26221D;background:${c}"></span>`).join('')+'</span>';
+const sel=document.getElementById('deckSel');sel.innerHTML=Object.entries(DECKS).map(([k,d])=>`<option value="${k}">${d.name}</option>`).join('');
+sel.onchange=()=>{deck=sel.value;pickAxes();drawCompass();cubeSide();plaque()};
+
+/* ---------- топ ---------- */
+let likes=[9,7,6];const hue=[0,140,260];
+function podium(){document.getElementById('podium').innerHTML=likes.map((l,i)=>`<div class="place p${i+1}"><div class="poster"><img src="/img/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg" alt="" style="filter:blur(10px) hue-rotate(${hue[i]}deg)"><span>${i+1}</span></div>
+  <div class="likes"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.3 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg>${l}</div><div class="bar2"><i style="width:${l*10}%"></i></div></div>`).join('');
+  const g=likes[0]-likes[1];document.getElementById('gap').textContent=g?`Лидер отрывается на ${g} «да»`:'Борьба за первое место: ничья';}
+
+/* ---------- старт и «жизнь» ---------- */
+pickAxes();drawGraph();drawCompass();cubeSide();drawCube();podium();show(new URLSearchParams(location.search).get('v')||'graph');spin();
+let sec=58;setInterval(()=>{if(sec>0)sec--;document.getElementById('clock').textContent=`0:${String(sec).padStart(2,'0')}`;document.getElementById('tl').style.width=(100-sec/90*100)+'%'},1000);
+setInterval(()=>{const q=Math.floor(Math.random()*n);taste[q]=taste[q].map(v=>Math.max(.05,v+(Math.random()-.5)*.25));
+  const a=AXES[Math.floor(Math.random()*AXES.length)].id;val[q][a]=Math.max(-.9,Math.min(.9,val[q][a]+(Math.random()-.5)*.25));
+  drawGraph();if(cur==='compass')drawCompass();plaque();
+  const k=Math.floor(Math.random()*3);likes[k]++;likes.sort((x,y)=>y-x);podium();
+  const v=Math.min(95,parseInt(document.getElementById('thv').textContent)+(Math.random()<.6?1:0));document.getElementById('thv').textContent=v+'%';document.getElementById('th').style.width=v+'%'},2000);
+</script>
+</body>
+</html>

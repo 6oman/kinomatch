@@ -1,0 +1,77 @@
+@page "/create"
+@model CreateModel
+<!doctype html>
+<html lang="ru">
+<head>
+<partial name="_Head" model="@("КиноМэтч — новая комната")" />
+<link rel="stylesheet" href="/css/create.css" asp-append-version="true">
+</head>
+<body>
+<form class="screen" id="form" method="post">
+  <input type="hidden" name="tab" id="tab" value="f"><input type="hidden" name="picks" id="picks" value="">
+  <div class="room"><a href="/" style="color:inherit;text-decoration:none">← КиноМэтч</a><span>@(User.Identity?.IsAuthenticated == true ? User.Identity.Name : "Без регистрации")</span></div>
+  <h1>Новая комната</h1>
+  <p class="sub">Три вопроса — и получишь код, по которому друзья зайдут с телефонов</p>
+
+  <fieldset id="fMode">
+    <legend>Где будет игра</legend>
+    <div class="modes">
+      <label><input class="sr" type="radio" name="mode" value="tv" checked><span class="mode">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="26" rx="5" fill="#8EC5FF" stroke="#26221D" stroke-width="3"/><path d="M18 42h12M24 34v8" stroke="#26221D" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="21" r="6" fill="#FFC23A" stroke="#26221D" stroke-width="2.5"/></svg>
+        <b>Большой экран</b><span>Проектор или ТВ — общая сцена. Сам не играешь</span></span></label>
+      <label title="Скоро"><input class="sr" type="radio" name="mode" value="phone" disabled><span class="mode soon">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="4" width="22" height="40" rx="5" fill="#F6B3CF" stroke="#26221D" stroke-width="3"/><path d="M21 38h6" stroke="#26221D" stroke-width="3" stroke-linecap="round"/><path d="M24 14l2.2 4.5 5 .7-3.6 3.4.9 4.9-4.5-2.4-4.5 2.4.9-4.9-3.6-3.4 5-.7z" fill="#E8412C" stroke="#26221D" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <b>Играю с телефона <em class="soon-tag">скоро</em></b><span>Ты в игре вместе со всеми и жмёшь «Старт»</span></span></label>
+    </div>
+  </fieldset>
+
+  <fieldset id="fDeck">
+    <legend>Что смотрим <small>листается вбок</small></legend>
+    <div class="decks" id="decks"></div>
+    <div class="filters" id="filters">
+      <div class="otabs" role="tablist"><button type="button" role="tab" data-t="f">По фильтрам</button><button type="button" role="tab" data-t="p">Выбрать фильмы<b id="pcount" hidden></b></button></div>
+      <div id="paneF"><div id="fblock">
+      <div class="lbl">Жанры <small>любые, если не выбрано</small></div>
+      <div class="chips" id="genres"></div>
+      <div class="lbl">Годы</div>
+      <div class="chips" id="years"></div>
+      <div class="lbl">Длительность</div>
+      <div class="seg" id="len"></div>
+      <div class="lbl">Оценка зрителей от <small>IMDb и Кинопоиск</small></div>
+      <div class="seg" id="rate"></div>
+      <div class="lbl">Возраст <small>не выше</small></div>
+      <div class="seg" id="age"></div>
+      </div></div>
+      <div id="paneP" hidden>
+        <label class="psearch"><svg viewBox="0 0 24 24" fill="none" stroke="#26221D" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="ps" type="search" placeholder="Найти фильм по названию" aria-label="Найти фильм"></label>
+        <div class="pgrid" id="pgrid"></div>
+        <a class="tocat" href="/catalog?edit=1&amp;pick=1">Больше фильмов, фильтры и сортировка — в каталоге →</a>
+        <div class="mine" id="mine"></div>
+        <div class="fill" id="fill">
+          <div class="lbl" id="fillT">Не хватает фильмов. Чем добрать?</div>
+          <div class="seg" id="fillSeg"></div>
+          <div id="fillF"></div>
+        </div>
+      </div>
+    </div>
+    <p class="found" id="found"></p>
+  </fieldset>
+
+  <aside class="side">
+  <div class="preview" id="pv" aria-hidden="true"><div class="stack" id="stack"></div><b id="pvName">Наугад</b><small id="pvSum"></small><div class="pvf" id="pvf"></div></div>
+  <fieldset id="fSize">
+    <legend>Сколько фильмов</legend>
+    <div class="seg big" id="size"></div>
+    <div class="meter" id="meter">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="19" r="13" fill="#FFFDF7" stroke="#26221D" stroke-width="2.5"/><path d="M17 11v8l5 3" fill="none" stroke="#E8412C" stroke-width="2.5" stroke-linecap="round"/><path d="M13 3h8" stroke="#26221D" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <div><b id="time">2:00</b><p id="tnote">на всю колоду — около 6 секунд на фильм</p></div>
+    </div>
+  </fieldset>
+
+  <div class="bar"><button class="btn-main" type="submit" id="go">Создать комнату</button><p id="after">Откроется сцена с QR-кодом для друзей</p></div>
+  </aside>
+</form>
+<script>window.KM=@Json.Serialize(Model.ClientData);</script>
+<script src="/js/create.js" asp-append-version="true"></script>
+</body>
+</html>

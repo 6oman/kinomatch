@@ -1,0 +1,20 @@
+/* КиноМэтч · стиль «Попкорн» · токены */
+:root{
+  --butter:#FFF1C7; --paper:#FFFDF7; --ink:#26221D; --ink-soft:#6B6155;
+  --ketchup:#E8412C; --corn:#FFC23A; --soda:#9ED9C0; --sky:#8EC5FF; --pink:#F6B3CF; --coral:#FF8A76; --ok:#2FA56F;
+  --line:var(--ink); --press:5px; --r-card:28px; --r-field:16px; --r-pill:999px;
+  --display:"Unbounded",system-ui,sans-serif; --text:"Onest",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--butter);color:var(--ink);font-family:var(--text);-webkit-font-smoothing:antialiased}
+.btn-main{width:100%;height:60px;border:2px solid var(--line);border-radius:var(--r-pill);background:var(--ketchup);color:var(--paper);
+  font:600 17px var(--text);box-shadow:0 var(--press) 0 var(--line);cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn-main:hover{transform:translateY(-1px);box-shadow:0 calc(var(--press) + 1px) 0 var(--line)}
+.btn-main:active{transform:translateY(var(--press));box-shadow:none}
+.btn-main:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--ketchup);outline-offset:3px}
+.av{border-radius:50%;border:2.5px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.av img{width:100%;height:100%;display:block}
+.screen{max-width:440px;margin:0 auto;min-height:100dvh;padding:16px 16px 20px;display:flex;flex-direction:column}
+.room{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--ink-soft)}
+.code{font:800 15px var(--display);color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:10px;padding:3px 10px;letter-spacing:1px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

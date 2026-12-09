@@ -1,0 +1,75 @@
+using KinoMatch.Web.Data.Repositories;
+using KinoMatch.Web.Domain;
+using KinoMatch.Web.Services;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace KinoMatch.Web.Pages;
+
+public class CreateModel(MovieRepo movies, GameService game) : PageModel
+{
+    public object ClientData { get; private set; } = new { };
+
+    public async Task OnGetAsync() => await LoadAsync(null);
+
+    /// <summary>
+    /// Поля формы — индексы кнопок из дизайна: deck (0 — «Наугад», 1..k — подборки, последняя — «Своя колода»),
+    /// tab (f — по фильтрам, p — выбрать фильмы), g/y — жанры/годы, l/r/a — длительность/оценка/возраст, s — размер,
+    /// fill — чем добрать, picks — id выбранных фильмов через запятую.
+    /// </summary>
+    public async Task<IActionResult> OnPostAsync(int deck, string? tab, int[] g, int[] y, int l, int r, int a, int s,
+        string? fill, string? picks)
+    {
+        var collections = await movies.GetCollectionsAsync();
+        var genres = await movies.GetGenresAsync();
+        var size = s >= 0 && s < GameService.DeckSizes.Length ? GameService.DeckSizes[s] : 20;
+        var filters = new DeckFilters(g.Where(i => i >= 0 && i < genres.Count).Select(i => genres[i].Id).ToArray(), y, l, r, a);
+        var pickedIds = (picks ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => int.TryParse(x, out var id) ? id : 0).Where(id => id > 0).Distinct().Take(40).ToArray();
+
+        DeckRequest req;
+        if (deck >= 1 && deck <= collections.Count)
+            req = new DeckRequest("preset", collections[deck - 1].Id, null, [], "none", size);
+        else if (deck == collections.Count + 1)
+            req = tab == "p"
+                ? new DeckRequest("picked", null, filters, pickedIds, fill is "rand" or "filters" or "none" ? fill : "rand", size)
+                : new DeckRequest("filters", null, filters, [], "none", size);
+        else
+            req = new DeckRequest("random", null, null, [], "none", size);
+
+        var res = await game.CreateRoomAsync(req, Who.UserId(User));
+        if (res.Code == null)
+        {
+            await LoadAsync(res.Error);
+            return Page();
+        }
+
+        Response.Cookies.Append(Who.HostCookie(res.Code), res.HostToken.ToString(), new CookieOptions
+        {
+            HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = Request.IsHttps, IsEssential = true,
+            Expires = DateTimeOffset.UtcNow.AddDays(1)
+        });
+        return Redirect($"/room/{res.Code}/host");
+    }
+
+    private async Task LoadAsync(string? error)
+    {
+        var catalog = await movies.GetCatalogLiteAsync();
+        ClientData = new
+        {
+            movies = catalog.Select(Lite),
+            collections = (await movies.GetCollectionsAsync()).Select(c => new
+            {
+                c.Id, c.Name, c.Color, c.Count, fan = c.Fan.Select(Lite)
+            }),
+            genres = await movies.GetGenresAsync(),
+            randomMinRating = MovieRepo.RandomMinRating,
+            error
+        };
+    }
+
+    private static object Lite(MovieLite m) => new
+    {
+        m.Id, m.Title, m.Year, m.DurationMin, m.AgeRating, m.Rating, m.Color, m.Poster, m.GenreIds
+    };
+}

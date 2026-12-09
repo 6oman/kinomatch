@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+appsettings.Production.json
+secrets.local.json
+src/KinoMatch.Web/keys/
+tests/shots/
+__pycache__/
