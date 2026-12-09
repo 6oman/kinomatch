@@ -27,11 +27,13 @@ const bump=b=>{const a=A[b.avatarId],me=P.find(p=>p.id===KM.me);
   $('bumpT').textContent=`Теперь ты ${a.name}`;
   $('bumpS').textContent=`Твоего зверька забронировал ${b.by} — он зарегистрирован и только что зашёл. Ник и цвет остались твоими`;
   $('bump').classList.add('on')};
-function started(endsAt){main.classList.add('started');const end=new Date(endsAt);
-  const tick=()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));$('left').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>0)setTimeout(tick,500)};tick()}
-if(KM.status!=='Lobby'&&KM.endsAt)started(KM.endsAt);
+function started(endsAt){main.classList.add('started');KMRound.show('swipe',{...KM,endsAt})}
+if(KM.status==='Swiping'&&KM.endsAt)started(KM.endsAt);
 
 KMHub.connect(KM.code,{
+  Achievement:value=>KMRound.event('Achievement',value),
+  KindredSpirit:value=>KMRound.event('KindredSpirit',value),
+
   ParticipantJoined:p=>{const i=P.findIndex(x=>x.id===p.id);if(i<0){P.push(p);newId=p.id}else{P[i]={...P[i],...p};newId=null}render()},
   ParticipantLeft:id=>{const p=P.find(x=>x.id===id);if(p){p.online=false;newId=null;render()}},
   AvatarBumped:b=>{if(b.id===KM.me)bump(b);const p=P.find(x=>x.id===b.id);if(p){p.avatarId=b.avatarId;p.avatar=b.avatar;newId=null;render()}},
@@ -40,5 +42,5 @@ KMHub.connect(KM.code,{
     else{all=e.total+pending;for(let i=0;i<Math.min(e.count,6);i++)setTimeout(spawn,i*40)}show()},
   SwipingStarted:e=>started(e)
 },s=>{if(!s.ok){location.href='/404?room=1';return}P=s.participants;newId=null;all=s.tapsTotal+pending;mine=s.tapsMine+pending;show();render();
-  if(s.status!=='Lobby'&&s.endsAt)started(s.endsAt)})
-.then(conn=>setInterval(()=>{if(pending>0&&conn.state==='Connected'){const n=pending;pending=0;conn.invoke('TapHamster',n).catch(()=>pending+=n)}},250));
+  if(s.status==='Swiping'&&s.endsAt)started(s.endsAt);KMRound.refresh()})
+.then(conn=>{KMRound.connect(conn);KMRound.refresh();setInterval(()=>{if(pending>0&&conn.state==='Connected'){const n=pending;pending=0;conn.invoke('TapHamster',n).catch(()=>pending+=n)}},250)});

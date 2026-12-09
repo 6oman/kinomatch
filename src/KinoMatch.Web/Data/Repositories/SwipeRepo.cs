@@ -1,0 +1,94 @@
+using KinoMatch.Web.Domain;
+using Npgsql;
+
+namespace KinoMatch.Web.Data.Repositories;
+
+public sealed class SwipeRepo(Db db)
+{
+    public async Task<int?> CurrentAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int player)
+    {
+        await using var cmd = conn.Cmd("SELECT current_movie_id FROM participant WHERE id = @p", tx).P("p", player);
+        return await cmd.ExecuteScalarAsync() as int?;
+    }
+
+    public async Task<int?> IssueAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int room, int player)
+    {
+        await using var cmd = conn.Cmd("""
+            UPDATE participant SET current_movie_id = (
+                SELECT rm.movie_id FROM room_movie rm
+                LEFT JOIN swipe own ON own.participant_id = @p AND own.movie_id = rm.movie_id
+                WHERE rm.room_id = @r AND (own.id IS NULL OR own.decision = 'Skip')
+                ORDER BY (own.id IS NOT NULL),
+                    (SELECT count(*) FROM swipe s WHERE s.room_id = @r AND s.movie_id = rm.movie_id AND s.decision <> 'Skip'),
+                    random()
+                LIMIT 1
+            ) WHERE id = @p AND room_id = @r
+            RETURNING current_movie_id
+            """, tx).P("r", room).P("p", player);
+        return await cmd.ExecuteScalarAsync() as int?;
+    }
+
+    public async Task<(int Rated, int Supers)> CountAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int player)
+    {
+        await using var cmd = conn.Cmd("""
+            SELECT count(*) FILTER (WHERE decision <> 'Skip')::int, count(*) FILTER (WHERE decision = 'Super')::int
+            FROM swipe WHERE participant_id = @p
+            """, tx).P("p", player);
+        await using var reader = await cmd.ExecuteReaderAsync();
+        await reader.ReadAsync();
+        return (reader.GetInt32(0), reader.GetInt32(1));
+    }
+
+    public async Task<bool> SaveAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int room, int player, int movie,
+        string decision, int ms)
+    {
+        await using var cmd = conn.Cmd("""
+            INSERT INTO swipe (participant_id, movie_id, room_id, decision, decision_time_ms)
+            VALUES (@p, @m, @r, @decision, @ms)
+            ON CONFLICT (participant_id, movie_id) DO UPDATE SET
+                decision = EXCLUDED.decision, decision_time_ms = EXCLUDED.decision_time_ms, swiped_at = clock_timestamp()
+            WHERE swipe.decision = 'Skip' AND EXCLUDED.decision <> 'Skip'
+            """, tx).P("p", player).P("m", movie).P("r", room).P("decision", decision).P("ms", ms);
+        return await cmd.ExecuteNonQueryAsync() > 0;
+    }
+
+    public async Task RecordFrameAsync(int room, int player, int movie)
+    {
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd("""
+            UPDATE participant p SET frames_seen = frames_seen + 1
+            FROM room r WHERE r.id = p.room_id AND r.id = @r AND p.id = @p AND p.current_movie_id = @m
+                AND r.status = 'Swiping' AND r.ends_at > clock_timestamp()
+            """).P("r", room).P("p", player).P("m", movie);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public async Task<List<Decision>> GetAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, int room)
+    {
+        await using var cmd = conn.Cmd("""
+            SELECT participant_id, movie_id, decision, decision_time_ms, swiped_at FROM swipe
+            WHERE room_id = @r ORDER BY swiped_at, id
+            """, tx).P("r", room);
+        await using var reader = await cmd.ExecuteReaderAsync();
+        var result = new List<Decision>();
+        while (await reader.ReadAsync())
+            result.Add(new(reader.GetInt32(0), reader.GetInt32(1), reader.GetString(2),
+                reader.IsDBNull(3) ? null : reader.GetInt32(3), reader.GetDateTime(4)));
+        return result;
+    }
+
+    public async Task<string[]> AwardAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int player, IEnumerable<string> codes)
+    {
+        await using var cmd = conn.Cmd("""
+            WITH added AS (
+                INSERT INTO participant_achievement (participant_id, achievement_id)
+                SELECT @p, id FROM achievement WHERE code = ANY(@codes) ON CONFLICT DO NOTHING
+                RETURNING achievement_id
+            ) SELECT code FROM added JOIN achievement ON achievement.id = added.achievement_id
+            """, tx).P("p", player).P("codes", codes.ToArray());
+        await using var reader = await cmd.ExecuteReaderAsync();
+        var added = new List<string>();
+        while (await reader.ReadAsync()) added.Add(reader.GetString(0));
+        return added.ToArray();
+    }
+}

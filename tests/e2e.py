@@ -3,7 +3,7 @@
 Запуск: приложение на http://localhost:5240, затем  python3 tests/e2e.py
 Скриншоты кладутся в tests/shots/.
 """
-import base64, os, re, subprocess, sys, time, uuid
+import base64, os, re, shutil, subprocess, sys, time, uuid
 from playwright.sync_api import sync_playwright, expect
 
 BASE = os.environ.get("KM_BASE", "http://localhost:5240")
@@ -60,7 +60,10 @@ def join(browser, code, nick, ctx=None, pick_index=None):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    chrome = os.environ.get("KM_CHROME") or shutil.which("google-chrome")
+    if not chrome and sys.platform == "darwin":
+        chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    browser = pw.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
 
     # ---------- Этап 1 ----------
     ctx = browser.new_context(**DESK)
@@ -197,8 +200,35 @@ with sync_playwright() as pw:
     res = p1.evaluate("async()=>{const c=new signalR.HubConnectionBuilder().withUrl('/hubs/room').build();await c.start();await c.invoke('WatchRoom','%s');return await c.invoke('StartGame')}" % code)
     check("игрок не может нажать «Старт»", res["ok"] is False)
     hp.click("#start")
-    expect(p1.locator("main.started .soon")).to_be_visible(timeout=5000)
-    expect(p2.locator("main.started .soon")).to_be_visible(timeout=5000)
+    phones = [p1, p2, pgst]
+    for phone in phones:
+        expect(phone.frame_locator("iframe.room-screen").locator("#card")).to_be_visible(timeout=7000)
+    expect(hp.frame_locator("iframe.room-screen").locator("#podium")).to_be_visible()
+    # Запускаем отправку до ожидания ответов, чтобы три соединения писали параллельно.
+    for phone in phones:
+        phone.evaluate("""() => {
+            window.swipeTest = (async () => {
+                const state = (await KMRound.invoke('NextCard')).state;
+                return await Promise.all([
+                    KMRound.invoke('Swipe', state.movie.id, 'Like', 800),
+                    KMRound.invoke('Swipe', state.movie.id, 'Like', 810)
+                ]);
+            })();
+        }""")
+    for phone in phones:
+        results = phone.evaluate("() => window.swipeTest")
+        check("повторный свайп безопасен", sum(r["ok"] for r in results) == 1)
+    check("три свайпа без дублей", psql(f"""select count(*)=3 and count(distinct (s.participant_id,s.movie_id))=3
+                                           from swipe s join room r on r.id=s.room_id where r.code='{code}'""") == "t")
+    expect(hp.frame_locator("iframe.room-screen").locator("#thv")).not_to_have_text("0%")
+    p2.reload()
+    swipe = p2.frame_locator("iframe.room-screen")
+    expect(swipe.locator("#card")).to_be_visible()
+    swipe.locator("#open").click()
+    expect(swipe.locator("#card")).to_have_class(re.compile("open"))
+    swipe.locator("#close").click()
+    swipe.locator("[data-act='super']").click()
+    expect(swipe.locator("#supN")).to_have_text("2/3")
     check("SwipingStarted дошёл до телефонов", True)
     check("статус комнаты Swiping", psql(f"select status from room where code='{code}'") == "Swiping")
     p2.screenshot(path=f"{SHOTS}/lobby-started.png")

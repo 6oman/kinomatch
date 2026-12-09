@@ -30,6 +30,8 @@ public static class DbInitializer
                 }
                 await tx.CommitAsync();
             }
+            await using var round = conn.Cmd(await File.ReadAllTextAsync(Path.Combine(dir, "round.sql")));
+            await round.ExecuteNonQueryAsync();
         }
 
         var users = sp.GetRequiredService<UserRepo>();

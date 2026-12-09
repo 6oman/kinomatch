@@ -30,19 +30,19 @@ setInterval(()=>{if(performance.now()-last>700&&combo>1)setCombo(combo/2)},700);
 const setAll=n=>allEl.textContent=n.toLocaleString('ru-RU');setAll(KM.tapsTotal);
 
 function upsert(p){const i=P.findIndex(x=>x.id===p.id);if(i<0){P.push(p);newId=p.id}else{P[i]={...P[i],...p};newId=null}render()}
-function showStarted(){started=true;render();
-  $('state').textContent='Свайпы идут';
-  const call=document.querySelector('.call');call.innerHTML='<div>Свайпы начались!<span>Экран свайпов на проекторе появится на следующем этапе</span><b id="left"></b></div>';
-  const tick=()=>{const s=Math.max(0,Math.round((endsAt-Date.now())/1000));$('left').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>0)setTimeout(tick,500)};if(endsAt)tick()}
-if(started)showStarted();
+function showStarted(){started=true;render();KMRound.show('projector',{...KM,endsAt})}
+if(started && endsAt)showStarted();
 
 KMHub.connect(KM.code,{
-  ParticipantJoined:p=>upsert(p),
-  ParticipantLeft:id=>{const p=P.find(x=>x.id===id);if(p){p.online=false;newId=null;render()}},
+  ProgressUpdated:value=>KMRound.event('ProgressUpdated',value),
+  ConsensusUpdated:value=>KMRound.event('ConsensusUpdated',value),
+
+  ParticipantJoined:p=>{upsert(p);KMRound.event('ParticipantJoined',p)},
+  ParticipantLeft:id=>{KMRound.event('ParticipantLeft',id);const p=P.find(x=>x.id===id);if(p){p.online=false;newId=null;render()}},
   AvatarBumped:b=>{const p=P.find(x=>x.id===b.id);if(p){p.avatar=b.avatar;p.avatarId=b.avatarId;newId=null;render()}},
   HamsterTapped:e=>{tap(e.count);setAll(e.total)},
   SwipingStarted:e=>{endsAt=new Date(e);showStarted()}
-},s=>{if(!s.ok)return;P=s.participants;newId=null;setAll(s.tapsTotal);if(s.status!=='Lobby'&&!started){endsAt=new Date(s.endsAt);showStarted()}else render()})
-.then(conn=>{$('start').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Поехали!';
+},s=>{if(!s.ok)return;P=s.participants;newId=null;setAll(s.tapsTotal);if(s.status==='Swiping'){endsAt=new Date(s.endsAt);showStarted()}else render();KMRound.refresh()})
+.then(conn=>{KMRound.connect(conn);KMRound.refresh();$('start').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Поехали!';
   const r=await conn.invoke('StartGame');if(!r.ok){$('hint').textContent=r.error;render()}}})
 .catch(()=>{$('hint').textContent='Нет связи с сервером — обнови страницу'});

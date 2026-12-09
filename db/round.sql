@@ -1,0 +1,2 @@
+ALTER TABLE participant ADD COLUMN IF NOT EXISTS current_movie_id int REFERENCES movie(id) ON DELETE SET NULL;
+ALTER TABLE participant ADD COLUMN IF NOT EXISTS frames_seen int NOT NULL DEFAULT 0;

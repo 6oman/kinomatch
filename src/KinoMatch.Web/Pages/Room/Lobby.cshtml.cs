@@ -23,7 +23,7 @@ public class LobbyModel(RoomRepo rooms, GameService game) : PageModel
         var taps = await rooms.GetTapsAsync(room.Id);
         ClientData = new
         {
-            code = room.Code, status = room.Status, endsAt = room.EndsAt, me = me.Id,
+            code = room.Code, status = room.Status, endsAt = room.EndsAt, seconds = room.SecondsTotal, me = me.Id,
             participants = parts.Select(p => RoomHub.Dto(p, p.Id == me.Id ? true : null)),
             avatars = (await game.AvatarsAsync()).Select(a => new { a.Id, a.Code, a.Name }),
             tapsTotal = taps.Values.Sum(), tapsMine = taps.GetValueOrDefault(me.Id)

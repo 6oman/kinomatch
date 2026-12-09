@@ -11,7 +11,7 @@ namespace KinoMatch.Web.Hubs;
 /// Клиент → сервер: WatchRoom, JoinRoom, TapHamster, StartGame.
 /// Сервер → клиенты: ParticipantJoined, ParticipantLeft, AvatarBumped, HamsterTapped, SwipingStarted.
 /// </summary>
-public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game) : Hub
+public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, SwipeService play, SwipeRepo swipes) : Hub
 {
     public static string Group(string code) => "room:" + code.ToUpperInvariant();
     public static string HostGroup(string code) => "host:" + code.ToUpperInvariant();
@@ -23,9 +23,11 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game) : 
 
     public const int TapsPerSecond = 15;
 
-    private string? Code => Context.Items["code"] as string;
-    private int? RoomId => Context.Items["roomId"] as int?;
-    private int? Pid => Context.Items["pid"] as int?;
+    private string? Code => Item("code") as string;
+    private int? RoomId => Item("roomId") as int?;
+    private int? Pid => Item("pid") as int?;
+
+    private object? Item(string key) => Context.Items.TryGetValue(key, out var item) ? item : null;
 
     public static object Dto(Participant p, bool? online = null) => new
     {
@@ -40,10 +42,13 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game) : 
         var room = GameService.IsValidCode(code) ? await rooms.GetByCodeAsync(code) : null;
         if (room == null) return new { ok = false, error = "Комната не найдена" };
 
+        // Один транспорт привязан к одной комнате. При навигации открывается новое соединение.
+        if (RoomId is int bound && bound != room.Id) return new { ok = false, error = "Комната уже выбрана" };
         Context.Items["code"] = room.Code;
         Context.Items["roomId"] = room.Id;
         await Groups.AddToGroupAsync(Context.ConnectionId, Group(room.Code));
         var isHost = Who.IsHost(http, room);
+        Context.Items["isHost"] = isHost;
         if (isHost) await Groups.AddToGroupAsync(Context.ConnectionId, HostGroup(room.Code));
 
         var me = await rooms.FindParticipantAsync(room.Id, Who.GuestToken(http), Who.UserId(Context.User));
@@ -111,6 +116,35 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game) : 
         if (error != null) return new { ok = false, error };
         await Clients.Group(Group(code)).SendAsync("SwipingStarted", endsAt);
         return new { ok = true, endsAt };
+    }
+
+    public async Task<SwipeResponse> NextCard() =>
+        Code is string code && RoomId is int room && Pid is int player
+            ? await play.GetCardAsync(code, room, player) : new(false, null, "Войди в комнату");
+
+    public async Task<SwipeResponse> Swipe(int movieId, string decision, int ms)
+    {
+        if (Code is not string code || RoomId is not int room || Pid is not int player)
+            return new(false, null, "Войди в комнату");
+        var res = await play.SwipeAsync(code, room, player, movieId, decision, ms);
+        if (res.Ok && res.State is not null)
+        {
+            await Clients.Caller.SendAsync("NextCard", res.State.Movie);
+            await Clients.Group(HostGroup(code)).SendAsync("ProgressUpdated", new { id = player, res.State.Rated });
+            if (res.Kindred) await Clients.Caller.SendAsync("KindredSpirit", movieId);
+            foreach (var achievement in res.Achievements ?? [])
+                await Clients.Caller.SendAsync("Achievement", achievement);
+        }
+        return res;
+    }
+
+    public Task FrameSeen(int movieId) => RoomId is int room && Pid is int player
+        ? swipes.RecordFrameAsync(room, player, movieId) : Task.CompletedTask;
+
+    public async Task Consensus()
+    {
+        if (Item("isHost") is true && Code is string code && RoomId is int room)
+            await Clients.Caller.SendAsync("ConsensusUpdated", await play.ConsensusAsync(code, room));
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)

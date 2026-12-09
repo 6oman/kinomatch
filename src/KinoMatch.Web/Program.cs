@@ -38,6 +38,8 @@ builder.Services.AddSingleton<MovieRepo>();
 builder.Services.AddSingleton<RoomRepo>();
 builder.Services.AddSingleton<UserRepo>();
 builder.Services.AddSingleton<GameService>();
+builder.Services.AddSingleton<SwipeRepo>();
+builder.Services.AddSingleton<SwipeService>();
 
 var app = builder.Build();
 

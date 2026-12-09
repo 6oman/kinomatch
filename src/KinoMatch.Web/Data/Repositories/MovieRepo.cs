@@ -30,6 +30,49 @@ public sealed class MovieRepo(Db db)
         return list;
     }
 
+    private const string CardSql = """
+        SELECT m.id, m.title, m.original_title, m.year, m.duration_min, m.age_rating, m.logline, m.synopsis,
+               m.imdb_rating, m.kp_rating, m.rt_rating, m.metacritic_rating, m.country, m.popularity, m.color,
+               (SELECT path FROM movie_image i WHERE i.movie_id = m.id AND kind = 'poster' ORDER BY sort, id LIMIT 1),
+               ARRAY(SELECT path FROM movie_image i WHERE i.movie_id = m.id AND kind = 'still' ORDER BY sort, id LIMIT 4),
+               ARRAY(SELECT g.name FROM movie_genre mg JOIN genre g ON g.id = mg.genre_id WHERE mg.movie_id = m.id ORDER BY g.id),
+               ARRAY(SELECT p.name FROM movie_cast mc JOIN person p ON p.id = mc.person_id WHERE mc.movie_id = m.id AND role = 'director' ORDER BY sort, p.id),
+               ARRAY(SELECT p.name FROM movie_cast mc JOIN person p ON p.id = mc.person_id WHERE mc.movie_id = m.id AND role = 'actor' ORDER BY sort, p.id),
+               COALESCE((SELECT jsonb_agg(jsonb_build_object('Source', source, 'Excerpt', excerpt, 'Url', url) ORDER BY id)
+                         FROM movie_review mr WHERE mr.movie_id = m.id), '[]'::jsonb)::text
+        FROM movie m
+        """;
+
+    public async Task<MovieCard?> GetCardAsync(int id)
+    {
+        await using var conn = await db.OpenAsync();
+        return (await ReadCardsAsync(conn, null, " WHERE m.id = @id", id)).SingleOrDefault();
+    }
+
+    public Task<List<MovieCard>> GetRoomCardsAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, int room) =>
+        ReadCardsAsync(conn, tx, " JOIN room_movie rm ON rm.movie_id = m.id WHERE rm.room_id = @id ORDER BY rm.position", room);
+
+    public async Task<MovieCard?> GetCardAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int id) =>
+        (await ReadCardsAsync(conn, tx, " WHERE m.id = @id", id)).SingleOrDefault();
+
+    private static async Task<List<MovieCard>> ReadCardsAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, string tail, int id)
+    {
+        await using var cmd = conn.Cmd(CardSql + tail, tx).P("id", id);
+        await using var reader = await cmd.ExecuteReaderAsync();
+        var result = new List<MovieCard>();
+        while (await reader.ReadAsync())
+            result.Add(new(reader.GetInt32(0), reader.GetString(1), Str(2), reader.GetInt16(3), Small(4), reader.GetInt16(5),
+                Str(6), Str(7), Decimal(8), Decimal(9), Small(10), Small(11), Str(12), reader.GetDecimal(13), reader.GetString(14),
+                Str(15), reader.GetFieldValue<string[]>(16), reader.GetFieldValue<string[]>(17), reader.GetFieldValue<string[]>(18),
+                reader.GetFieldValue<string[]>(19), System.Text.Json.JsonSerializer.Deserialize<Review[]>(reader.GetString(20)) ?? []));
+
+        return result;
+
+        string? Str(int i) => reader.IsDBNull(i) ? null : reader.GetString(i);
+        int? Small(int i) => reader.IsDBNull(i) ? null : reader.GetInt16(i);
+        decimal? Decimal(int i) => reader.IsDBNull(i) ? null : reader.GetDecimal(i);
+    }
+
     public async Task<List<Genre>> GetGenresAsync()
     {
         await using var conn = await db.OpenAsync();
