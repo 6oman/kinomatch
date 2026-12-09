@@ -102,10 +102,10 @@ public sealed class RoomRepo(Db db)
         await using var conn = await db.OpenAsync();
         await using var cmd = conn.Cmd($"""
             SELECT {RoomCols} FROM room r LEFT JOIN collection c ON c.id = r.collection_id
-            WHERE r.code = @code AND
-                ((@id::int IS NULL AND r.expires_at > now() AND
-                    (r.status <> 'Finished' OR EXISTS (SELECT 1 FROM match_result mr WHERE mr.room_id = r.id)))
-                 OR (r.id = @id::int AND (@old OR r.expires_at > now())))
+            WHERE r.code = @code
+                AND (r.status <> 'Finished' OR EXISTS (SELECT 1 FROM match_result mr WHERE mr.room_id = r.id))
+                AND ((@id::int IS NULL AND r.expires_at > now())
+                     OR (r.id = @id::int AND (@old OR r.expires_at > now())))
             ORDER BY (r.status = 'Finished'), r.id DESC LIMIT 1
             """).P("code", code.ToUpperInvariant()).P("id", nightId).P("old", includeExpired);
         await using var reader = await cmd.ExecuteReaderAsync();

@@ -4,6 +4,8 @@ using KinoMatch.Web.Hubs;
 using KinoMatch.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("secrets.local.json", optional: true);
@@ -45,15 +47,31 @@ builder.Services.AddSingleton<FinalService>();
 builder.Services.AddSingleton<WatchlistRepo>();
 builder.Services.AddSingleton<CatalogStatsRepo>();
 builder.Services.AddSingleton<AdminMovieRepo>();
+builder.Services.AddSingleton<MovieImportRepo>();
+builder.Services.AddSingleton<MovieImport>();
 builder.Services.AddHostedService<RoundClock>();
 
 var app = builder.Build();
 
 await DbInitializer.RunAsync(app.Services, app.Logger);
+var movieExport = MovieImport.Locate(app.Environment.ContentRootPath, app.Configuration["Import:Path"]);
+await app.Services.GetRequiredService<MovieImport>().RunAsync(movieExport);
 
 if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/error");
 app.UseStatusCodePagesWithReExecute("/404");
 app.UseStaticFiles();
+var movieImages = movieExport == null ? null : Path.Combine(Path.GetDirectoryName(movieExport)!, "movies");
+if (movieImages != null && Directory.Exists(movieImages))
+{
+    var provider = new PhysicalFileProvider(movieImages);
+    app.Lifetime.ApplicationStopped.Register(provider.Dispose);
+    var types = new FileExtensionContentTypeProvider();
+    types.Mappings.Clear();
+    types.Mappings[".jpg"] = types.Mappings[".jpeg"] = "image/jpeg";
+    types.Mappings[".png"] = "image/png";
+    types.Mappings[".webp"] = "image/webp";
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = provider, RequestPath = "/imported-movies", ContentTypeProvider = types });
+}
 app.UseGuestToken();
 app.UseRouting();
 app.UseAuthentication();

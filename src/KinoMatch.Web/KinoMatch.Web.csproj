@@ -11,6 +11,17 @@
     <PackageReference Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <KinoMovieDataDir Condition="Exists('../../data/movies.json')">../../data</KinoMovieDataDir>
+    <KinoMovieDataDir Condition="'$(KinoMovieDataDir)' == '' And Exists('../../../data/movies.json')">../../../data</KinoMovieDataDir>
+    <KinoMovieDataDir Condition="'$(KinoMovieDataDir)' == '' And Exists('../../../tools/Import/data/movies.json')">../../../tools/Import/data</KinoMovieDataDir>
+    <KinoMovieDataDir Condition="'$(KinoMovieDataDir)' == '' And Exists('../../tools/Import/data/movies.json')">../../tools/Import/data</KinoMovieDataDir>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(KinoMovieDataDir)' != ''">
+    <None Include="$(KinoMovieDataDir)/movies.json" Link="data/movies.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(KinoMovieDataDir)/movies/**/*" Link="data/movies/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- SQL-скрипты из корня решения копируются рядом с приложением: их применяет DbInitializer -->
     <None Include="../../db/*.sql" LinkBase="db" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

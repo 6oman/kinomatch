@@ -7,9 +7,7 @@ using Microsoft.AspNetCore.SignalR;
 namespace KinoMatch.Web.Hubs;
 
 /// <summary>
-/// Хаб комнаты. Группа SignalR на комнату: room:{CODE}, отдельная группа экрана организатора: host:{CODE}.
-/// Клиент → сервер: WatchRoom, JoinRoom, TapHamster, StartGame.
-/// Сервер → клиенты: ParticipantJoined, ParticipantLeft, AvatarBumped, HamsterTapped, SwipingStarted.
+/// Хаб комнаты. Группы привязаны к ID вечера, потому что коды комнат используются повторно.
 /// </summary>
 public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, SwipeService play, SwipeRepo swipes, FinalService final) : Hub
 {
@@ -150,8 +148,11 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, Sw
 
     public async Task Consensus()
     {
-        if (Item("isHost") is true && Code is string code && RoomId is int room)
-            await Clients.Caller.SendAsync("ConsensusUpdated", await play.ConsensusAsync(code, room));
+        if (Item("isHost") is not true || Code is not string code || RoomId is not int room) return;
+        var now = Environment.TickCount64;
+        if (Item("lastConsensus") is long previous && now - previous < 500) return;
+        Context.Items["lastConsensus"] = now;
+        await Clients.Caller.SendAsync("ConsensusUpdated", await play.ConsensusAsync(code, room));
     }
 
     public Task<FinalState?> FinalState() => RoomId is int room

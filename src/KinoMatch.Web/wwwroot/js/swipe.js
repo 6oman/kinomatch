@@ -60,6 +60,7 @@
   }
   function toggle(open) {
     card.classList.toggle('open', open);
+    sheet.inert = !open;
     $('#open').setAttribute('aria-expanded', open);
     if (open) $('#close').focus();
   }
@@ -96,10 +97,10 @@
     $('.stickers').innerHTML = movie.genres.slice(0, 3).map((genre) => `<span class="sticker">${escape(genre)}</span>`).join('');
     $('.info h1').textContent = movie.title;
     const duration = movie.durationMin ? `${movie.durationMin} мин` : '';
-    const scores = [['IMDb', movie.imdb], ['КП', movie.kp], ['Rotten T.', movie.rt], ['Metacritic', movie.metacritic]]
+    const scores = [['IMDb', movie.imdb], ['КП', movie.kp], ['Rotten T.', movie.rt], ['Metacritic', movie.metacritic], ['TMDB', movie.tmdb]]
       .filter(([, value]) => value != null);
     $('.facts').innerHTML = [movie.year, duration, movie.ageRating + '+'].filter(Boolean).map((fact) => `<span>${fact}</span>`).join('') +
-      scores.filter(([name]) => name === 'IMDb' || name === 'КП').map(([name, value]) => `<span class="score">${name} ${formatScore(value)}</span>`).join('');
+      scores.filter(([name]) => name === 'IMDb' || name === 'КП' || (name === 'TMDB' && movie.imdb == null && movie.kp == null)).map(([name, value]) => `<span class="score">${name} ${formatScore(value)}</span>`).join('');
     $('.logline').textContent = (movie.logline || movie.synopsis?.split(/[.!?]/)[0] || '').trim().split(/\s+/).slice(0, 10).join(' ');
     const people = [...movie.directors.map((name) => `<span class="dir">${escape(name)}</span>`), ...movie.cast.map((name) => `<span>${escape(name)}</span>`)];
     const review = movie.reviews[0], url = safeLink(review?.url);
