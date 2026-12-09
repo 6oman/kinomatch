@@ -31,9 +31,14 @@ const setAll=n=>allEl.textContent=n.toLocaleString('ru-RU');setAll(KM.tapsTotal)
 
 function upsert(p){const i=P.findIndex(x=>x.id===p.id);if(i<0){P.push(p);newId=p.id}else{P[i]={...P[i],...p};newId=null}render()}
 function showStarted(){started=true;render();KMRound.show('projector',{...KM,endsAt})}
-if(started && endsAt)showStarted();
+if(KM.status==='Swiping'&&endsAt)showStarted();
 
+KMRound.phase(KM.status);
 KMHub.connect(KM.code,{
+  RoundEnded:()=>KMRound.syncFinal(),
+  VoteStarted:()=>KMRound.syncFinal(),
+  BallotsUpdated:()=>KMRound.syncFinal(),
+  RoomFinished:()=>KMRound.syncFinal(),
   ProgressUpdated:value=>KMRound.event('ProgressUpdated',value),
   ConsensusUpdated:value=>KMRound.event('ConsensusUpdated',value),
 
@@ -41,8 +46,8 @@ KMHub.connect(KM.code,{
   ParticipantLeft:id=>{KMRound.event('ParticipantLeft',id);const p=P.find(x=>x.id===id);if(p){p.online=false;newId=null;render()}},
   AvatarBumped:b=>{const p=P.find(x=>x.id===b.id);if(p){p.avatar=b.avatar;p.avatarId=b.avatarId;newId=null;render()}},
   HamsterTapped:e=>{tap(e.count);setAll(e.total)},
-  SwipingStarted:e=>{endsAt=new Date(e);showStarted()}
-},s=>{if(!s.ok)return;P=s.participants;newId=null;setAll(s.tapsTotal);if(s.status==='Swiping'){endsAt=new Date(s.endsAt);showStarted()}else render();KMRound.refresh()})
-.then(conn=>{KMRound.connect(conn);KMRound.refresh();$('start').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Поехали!';
+  SwipingStarted:e=>{KMRound.phase('Swiping');endsAt=new Date(e);showStarted()}
+},s=>{if(!s.ok){location.href='/404?room=1';return}KMRound.phase(s.status);P=s.participants;newId=null;setAll(s.tapsTotal);if(s.status==='Swiping'){endsAt=new Date(s.endsAt);showStarted()}else render();KMRound.refresh()},KM.night)
+.then(conn=>{KMRound.connect(conn,true);KMRound.refresh();$('start').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Поехали!';
   const r=await conn.invoke('StartGame');if(!r.ok){$('hint').textContent=r.error;render()}}})
 .catch(()=>{$('hint').textContent='Нет связи с сервером — обнови страницу'});

@@ -18,9 +18,9 @@ public class HostModel(RoomRepo rooms, IConfiguration cfg) : PageModel
     public string DeckName { get; private set; } = "";
     public object ClientData { get; private set; } = new { };
 
-    public async Task<IActionResult> OnGetAsync(string code)
+    public async Task<IActionResult> OnGetAsync(string code, int? night)
     {
-        var room = GameService.IsValidCode(code) ? await rooms.GetByCodeAsync(code) : null;
+        var room = GameService.IsValidCode(code) ? await rooms.GetScreenRoomAsync(code, night, Who.UserId(User) != null) : null;
         if (room == null) return Redirect("/404?room=1");
         if (!Who.IsHost(HttpContext, room)) return Redirect($"/j/{room.Code}");
         Room = room;
@@ -42,7 +42,7 @@ public class HostModel(RoomRepo rooms, IConfiguration cfg) : PageModel
         var taps = await rooms.GetTapsAsync(room.Id);
         ClientData = new
         {
-            code = room.Code, status = room.Status, endsAt = room.EndsAt, seconds = room.SecondsTotal,
+            code = room.Code, night = room.Id, status = room.Status, endsAt = room.EndsAt, seconds = room.SecondsTotal,
             participants = parts.Select(p => RoomHub.Dto(p)), tapsTotal = taps.Values.Sum()
         };
         return Page();

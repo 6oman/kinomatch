@@ -10,7 +10,7 @@ public class MeModel(UserRepo users, RoomRepo rooms, GameService game) : PageMod
 {
     public User? Me { get; private set; }
     public string AvatarCode { get; private set; } = "fox";
-    public List<(string Code, DateTime JoinedAt, string Nick, string AvatarCode, string Color)> Nights { get; private set; } = [];
+    public List<NightSummary> Nights { get; private set; } = [];
 
     public async Task OnGetAsync()
     {

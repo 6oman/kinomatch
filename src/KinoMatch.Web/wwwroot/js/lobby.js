@@ -30,7 +30,12 @@ const bump=b=>{const a=A[b.avatarId],me=P.find(p=>p.id===KM.me);
 function started(endsAt){main.classList.add('started');KMRound.show('swipe',{...KM,endsAt})}
 if(KM.status==='Swiping'&&KM.endsAt)started(KM.endsAt);
 
+KMRound.phase(KM.status);
 KMHub.connect(KM.code,{
+  RoundEnded:()=>KMRound.syncFinal(),
+  VoteStarted:()=>KMRound.syncFinal(),
+  BallotsUpdated:()=>KMRound.syncFinal(),
+  RoomFinished:()=>KMRound.syncFinal(),
   Achievement:value=>KMRound.event('Achievement',value),
   KindredSpirit:value=>KMRound.event('KindredSpirit',value),
 
@@ -38,9 +43,9 @@ KMHub.connect(KM.code,{
   ParticipantLeft:id=>{const p=P.find(x=>x.id===id);if(p){p.online=false;newId=null;render()}},
   AvatarBumped:b=>{if(b.id===KM.me)bump(b);const p=P.find(x=>x.id===b.id);if(p){p.avatarId=b.avatarId;p.avatar=b.avatar;newId=null;render()}},
   // свои тапы уже показаны; у чужих — вылетают хомяки, сколько натапали (до 6 за пачку)
-  HamsterTapped:e=>{if(e.id===KM.me){mine=e.mine+pending;all=Math.max(all,e.total+pending)}
+  HamsterTapped:e=>{KMRound.event('HamsterTapped',e);if(e.id===KM.me){mine=e.mine+pending;all=Math.max(all,e.total+pending)}
     else{all=e.total+pending;for(let i=0;i<Math.min(e.count,6);i++)setTimeout(spawn,i*40)}show()},
-  SwipingStarted:e=>started(e)
-},s=>{if(!s.ok){location.href='/404?room=1';return}P=s.participants;newId=null;all=s.tapsTotal+pending;mine=s.tapsMine+pending;show();render();
-  if(s.status==='Swiping'&&s.endsAt)started(s.endsAt);KMRound.refresh()})
-.then(conn=>{KMRound.connect(conn);KMRound.refresh();setInterval(()=>{if(pending>0&&conn.state==='Connected'){const n=pending;pending=0;conn.invoke('TapHamster',n).catch(()=>pending+=n)}},250)});
+  SwipingStarted:e=>{KMRound.phase('Swiping');started(e)}
+},s=>{if(!s.ok){location.href='/404?room=1';return}KMRound.phase(s.status);P=s.participants;newId=null;all=s.tapsTotal+pending;mine=s.tapsMine+pending;show();render();
+  if(s.status==='Swiping'&&s.endsAt)started(s.endsAt);KMRound.refresh()},KM.night)
+.then(conn=>{KMRound.connect(conn,false);KMRound.refresh();setInterval(()=>{if(pending>0&&conn.state==='Connected'){const n=pending;pending=0;conn.invoke('TapHamster',n).catch(()=>pending+=n)}},250)});

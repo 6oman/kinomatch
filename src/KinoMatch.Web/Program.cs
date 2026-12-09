@@ -40,6 +40,9 @@ builder.Services.AddSingleton<UserRepo>();
 builder.Services.AddSingleton<GameService>();
 builder.Services.AddSingleton<SwipeRepo>();
 builder.Services.AddSingleton<SwipeService>();
+builder.Services.AddSingleton<FinalRepo>();
+builder.Services.AddSingleton<FinalService>();
+builder.Services.AddHostedService<RoundClock>();
 
 var app = builder.Build();
 

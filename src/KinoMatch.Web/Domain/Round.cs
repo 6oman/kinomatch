@@ -18,3 +18,11 @@ public record Decision(int PlayerId, int MovieId, string Kind, int? Milliseconds
 
 public record CardState(MovieCard? Movie, int Rated, int SupersLeft, int DeckSize, DateTime? EndsAt);
 public record SwipeResponse(bool Ok, CardState? State, string? Error = null, bool Kindred = false, string[]? Achievements = null);
+
+public record NightSummary(int Id, string Code, DateTime JoinedAt, string Nick, string AvatarCode, string Color,
+    int Rated, int? MovieId, string? Title, string? Poster, string? Role, string Status);
+public record Finalist(MovieCard Movie, int Likes, int Votes, int[] Voters);
+public record FinalState(string Code, string Phase, DateTime? EndsAt, int Seconds, Finalist[] Candidates,
+    IReadOnlyList<object> Participants, int[] Ready, int? Pick, MovieCard? Winner, string? Outcome,
+    int[] Roulette, DateTime? FinishedAt, int[] WinnerSupporters, int TapsTotal, object? Results);
+public record NightRole(string Code, string Name, string Emoji, string Color, string Quote, string Reason);

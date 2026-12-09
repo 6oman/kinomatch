@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>КиноМэтч — итоги вечера</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/tokens.css">
+
+<link rel="stylesheet" href="/css/results.css">
+</head>
+<body>
+<div class="story" id="story">
+  <div class="segs" id="segs"></div>
+
+  <section class="slide s1">
+    <div class="kick">Сегодня смотрим</div><div class="poster"></div><div class="h"></div><div class="facts"></div><a class="movie-link">О фильме →</a>
+  </section>
+
+  <section class="slide s2">
+    <div class="kick">Твой вкус в этой компании</div><div class="h">Близнец и антипод</div><div id="pairs"></div>
+  </section>
+
+  <section class="slide s3">
+    <div class="kick">Твоя роль</div><div class="st" style="--r:-3deg"><div class="blob"></div></div>
+    <div class="earned"></div><button class="save" type="button">Сохранить стикер для сторис</button><div class="roles"></div>
+  </section>
+
+  <section class="slide s4">
+    <div class="kick">Компания</div><div class="h">Кто с кем совпал</div><div class="card" style="padding:8px"><svg class="g" id="g" viewBox="0 0 360 300" role="img" aria-label="Граф совместимости компании"></svg></div><div class="facts"></div>
+  </section>
+
+  <section class="slide s5">
+    <div class="kick">Фильмы вечера</div><div class="h">Чуть не случилось</div><div id="extra"></div>
+  </section>
+
+  <section class="slide s6">
+    <div class="kick">Как ты играл</div><div class="card row" id="tempo"></div><div class="card"><div class="muted" style="margin-bottom:4px">Жанры: ты и компания</div><div id="genre-note"></div><svg id="radar" viewBox="0 0 300 250" role="img" aria-label="Жанровый радар" style="width:100%;height:auto"></svg>
+      <div class="muted" id="radar-key" style="display:flex;gap:16px;font-size:13px"><span>■ <span style="color:var(--ketchup)">ты</span></span><span>□ компания</span></div></div>
+  </section>
+
+  <section class="slide s7">
+    <div class="kick">Это был хороший вечер</div><div class="h">Сохрани итоги и свой вкус</div><p class="muted"></p><div class="row" id="profile-avatar"></div>
+    <div class="cta" style="margin-top:auto;display:grid;gap:12px"><a class="btn-main" target="_top">Сохранить результаты</a><a class="btn-ghost" href="/create" target="_top">Сыграть ещё раз</a></div>
+  </section>
+
+  <div class="nav"><button type="button" aria-label="Назад" id="prev"></button><button type="button" aria-label="Дальше" id="next"></button></div>
+</div>
+
+<script src="/js/final-ui.js"></script>
+<script src="/js/results.js"></script>
+</body>
+</html>

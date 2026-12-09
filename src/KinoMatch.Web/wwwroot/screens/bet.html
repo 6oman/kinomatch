@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Угадай победителя — КиноМэтч</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/tokens.css">
+
+<link rel="stylesheet" href="/css/bet.css">
+</head>
+<body>
+<main class="screen" id="scr">
+  <div class="room"><span>Финал · ставка</span><span class="code"></span></div>
+  <div class="ask">
+    <h1>Угадай победителя</h1>
+    <p class="sub">Раунд окончен, в финале три фильма. Пока все не проголосовали — поставь на того, кто выиграет. Угадаешь — значок 🎯 в итогах.</p>
+    <div class="timer"><i id="bar"></i><span id="t"></span></div>
+    <div class="opts" id="opts"></div>
+    <p class="hint">Ставка — не голос. Голосовать будешь на следующем экране</p>
+    <div class="go"><button class="btn-main" id="go" type="button" disabled>Выбери фильм</button></div>
+  </div>
+  <section class="done" aria-live="polite">
+    <div class="crystal" aria-hidden="true">🎯</div>
+    <h2 id="dt">Ставка принята</h2>
+    <p>Ждём остальных. Кто на что поставил — узнаешь в итогах.</p>
+    <div class="who" id="who" aria-label="Уже поставили"></div>
+    <p id="ready" style="font-size:13px"></p>
+  </section>
+<p id="choice-error" role="status"></p>
+</main>
+
+<script src="/js/final-ui.js"></script>
+<script src="/js/ballot.js"></script>
+</body>
+</html>

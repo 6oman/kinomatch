@@ -18,7 +18,7 @@
 
   @if (Model.After)
   {
-    <div class="saved" role="status"><div class="av" style="background:var(--@Model.RegColor)"><img src="/avatars/@(Model.RegAvatar.Code).svg" alt=""></div><div><b>Итоги вечера сохранятся</b><span>@(night is { } n1 ? $"Вечер с {n1.Code} и {n1.Swipes} {Ru.Plural(n1.Swipes, "оценка", "оценки", "оценок")} перейдут в аккаунт" : "Все твои игры на этом устройстве перейдут в аккаунт")</span></div></div>
+    <div class="saved" role="status"><div class="av" style="background:var(--@Model.RegColor)"><img src="/avatars/@(Model.RegAvatar.Code).svg" alt=""></div><div><b>Итоги вечера сохранятся</b><span>@(night is { } n1 ? $"Вечер с {n1.Code} и {n1.Rated} {Ru.Plural(n1.Rated, "оценка", "оценки", "оценок")} перейдут в аккаунт" : "Все твои игры на этом устройстве перейдут в аккаунт")</span></div></div>
   }
 
   <h1 id="title">С возвращением</h1>
@@ -27,7 +27,8 @@
   <div class="tabs" role="tablist"><button type="button" role="tab" data-m="login" aria-selected="true">Вход</button><button type="button" role="tab" data-m="register" aria-selected="false">Регистрация</button></div>
 
   <form id="form" method="post" novalidate>
-    <input type="hidden" name="mode" id="mode" value="@Model.Mode">
+    <input type="hidden" name="night" value="@Model.NightId">
+      <input type="hidden" name="mode" id="mode" value="@Model.Mode">
     <input type="hidden" name="after" value="@(Model.After ? "true" : "false")">
     <input type="hidden" name="returnUrl" value="@Model.ReturnUrl">
     <input type="hidden" name="avatarId" id="avatarId" value="@Model.RegAvatar.Id">
@@ -47,7 +48,8 @@
 <aside class="perks" aria-label="Что даёт аккаунт">
   @if (night is { } n)
   {
-    <div class="night" aria-label="Что сохранится"><div class="av" style="width:96px;height:96px;background:var(--@n.Color)"><img src="/avatars/@(n.AvatarCode).svg" alt="" style="width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0"></div><div><small>Вечер с @n.Code · сегодня</small><b>@n.Nick</b><span class="tagr">Комната @n.Code</span><span class="tagr">@n.Swipes @Ru.Plural(n.Swipes, "оценка", "оценки", "оценок")</span></div></div>
+    <div class="night" aria-label="Что сохранится">@if (n.Poster is { } poster) { <img src="@poster" alt="" width="96" height="128"> } else { <div class="av" style="width:96px;height:96px;background:var(--@n.Color)"><img src="/avatars/@(n.AvatarCode).svg" alt="" style="width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0"></div> } <div><small>Вечер с @n.Code · сегодня</small><b>@(n.Title ?? n.Nick)</b>
+      @if (n.Role is { } role) { <span class="tagr">@NightRoles.Get(role).Name</span> }<span class="tagr">Комната @n.Code</span><span class="tagr">@n.Rated @Ru.Plural(n.Rated, "оценка", "оценки", "оценок")</span></div></div>
   }
   <h2 id="perksT">@(Model.After ? "А ещё аккаунт помнит твой вкус" : "Аккаунт помнит твой вкус")</h2>
   <div class="perk"><div class="ic list"><img src="/movies/1/poster.jpg" alt=""><img src="/movies/2/poster.jpg" alt=""></div><div><b>Хочу посмотреть</b><span>Фильмы со звездой из игр сами попадают в список</span></div></div>

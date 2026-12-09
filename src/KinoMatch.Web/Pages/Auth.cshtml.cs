@@ -18,7 +18,7 @@ public class AuthModel(UserRepo users, RoomRepo rooms, GameService game) : PageM
 
     public string Mode { get; private set; } = "login";     // login | register
     public bool After { get; private set; }                 // ?m=after — «сохрани этот вечер»
-    public (string Code, string AvatarCode, string Color, string Nick, int Swipes)? Night { get; private set; }
+    public NightSummary? Night { get; private set; }
     public List<Avatar> Avatars { get; private set; } = [];
     public Avatar RegAvatar { get; private set; } = null!;
     public string RegColor { get; private set; } = "soda";
@@ -27,11 +27,13 @@ public class AuthModel(UserRepo users, RoomRepo rooms, GameService game) : PageM
     public Dictionary<string, string> FieldErrors { get; } = [];
     public string Email { get; private set; } = "";
     public string Nick { get; private set; } = "";
+    public int? NightId { get; private set; }
     public string? ReturnUrl { get; private set; }
 
-    public async Task OnGetAsync(string? m, string? returnUrl)
+    public async Task OnGetAsync(string? m, string? returnUrl, int? night)
     {
         ReturnUrl = returnUrl;
+        NightId = night;
         Mode = m is "register" or "after" ? "register" : "login";
         After = m == "after";
         await LoadAsync();
@@ -39,10 +41,11 @@ public class AuthModel(UserRepo users, RoomRepo rooms, GameService game) : PageM
     }
 
     public async Task<IActionResult> OnPostAsync(string? mode, bool after, string? email, string? password, string? nick,
-        int avatarId, string? color, string? returnUrl)
+        int avatarId, string? color, string? returnUrl, int? night)
     {
         Mode = mode == "register" ? "register" : "login";
         After = after;
+        NightId = night;
         ReturnUrl = returnUrl;
         Email = (email ?? "").Trim();
         Nick = (nick ?? "").Trim();
@@ -100,7 +103,7 @@ public class AuthModel(UserRepo users, RoomRepo rooms, GameService game) : PageM
     private async Task LoadAsync()
     {
         Avatars = await game.AvatarsAsync();
-        if (Who.GuestToken(HttpContext) is { } g) Night = await rooms.GetLastGuestNightAsync(g);
+        if (Who.GuestToken(HttpContext) is { } g) Night = await rooms.GetLastGuestNightAsync(g, NightId);
         RegAvatar = Avatars.FirstOrDefault(a => a.Code == Night?.AvatarCode) ?? Avatars.First(a => a.Code == "fox");
         RegColor = Night?.Color ?? "soda";
     }

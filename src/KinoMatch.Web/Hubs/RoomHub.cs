@@ -11,10 +11,10 @@ namespace KinoMatch.Web.Hubs;
 /// Клиент → сервер: WatchRoom, JoinRoom, TapHamster, StartGame.
 /// Сервер → клиенты: ParticipantJoined, ParticipantLeft, AvatarBumped, HamsterTapped, SwipingStarted.
 /// </summary>
-public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, SwipeService play, SwipeRepo swipes) : Hub
+public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, SwipeService play, SwipeRepo swipes, FinalService final) : Hub
 {
-    public static string Group(string code) => "room:" + code.ToUpperInvariant();
-    public static string HostGroup(string code) => "host:" + code.ToUpperInvariant();
+    public static string Group(int roomId) => $"room:{roomId}";
+    public static string HostGroup(int roomId) => $"host:{roomId}";
 
     // shortcut: присутствие и лимит тапов в памяти процесса — достаточно для одного сервера; при нескольких — Redis backplane
     private static readonly ConcurrentDictionary<int, int> Online = new();
@@ -36,27 +36,33 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, Sw
     };
 
     /// <summary>Подписка на события комнаты. Вызывают страницы входа, лобби и проектора.</summary>
-    public async Task<object> WatchRoom(string code)
+    public Task<object> WatchRoom(string code) => WatchNight(code, null);
+
+    public async Task<object> WatchNight(string code, int? night)
     {
         var http = Context.GetHttpContext()!;
-        var room = GameService.IsValidCode(code) ? await rooms.GetByCodeAsync(code) : null;
+        var user = Who.UserId(Context.User);
+        var room = GameService.IsValidCode(code) ? await rooms.GetScreenRoomAsync(code, night, user != null) : null;
         if (room == null) return new { ok = false, error = "Комната не найдена" };
 
-        // Один транспорт привязан к одной комнате. При навигации открывается новое соединение.
+        var isHost = Who.IsHost(http, room);
+        var me = await rooms.FindParticipantAsync(room.Id, Who.GuestToken(http), user);
+        if (!isHost && me == null && (night != null || room.Status != "Lobby"))
+            return new { ok = false, error = "Комната не найдена" };
+
+        // Один транспорт привязан к одному вечеру, даже если его код выдан новой комнате.
         if (RoomId is int bound && bound != room.Id) return new { ok = false, error = "Комната уже выбрана" };
         Context.Items["code"] = room.Code;
         Context.Items["roomId"] = room.Id;
-        await Groups.AddToGroupAsync(Context.ConnectionId, Group(room.Code));
-        var isHost = Who.IsHost(http, room);
         Context.Items["isHost"] = isHost;
-        if (isHost) await Groups.AddToGroupAsync(Context.ConnectionId, HostGroup(room.Code));
+        await Groups.AddToGroupAsync(Context.ConnectionId, Group(room.Id));
+        if (isHost) await Groups.AddToGroupAsync(Context.ConnectionId, HostGroup(room.Id));
 
-        var me = await rooms.FindParticipantAsync(room.Id, Who.GuestToken(http), Who.UserId(Context.User));
         if (me != null && Pid == null)
         {
             Context.Items["pid"] = me.Id;
             if (Online.AddOrUpdate(me.Id, 1, (_, n) => n + 1) == 1)
-                await Clients.OthersInGroup(Group(room.Code)).SendAsync("ParticipantJoined", Dto(me, true));
+                await Clients.OthersInGroup(Group(room.Id)).SendAsync("ParticipantJoined", Dto(me, true));
         }
 
         var parts = await rooms.GetParticipantsAsync(room.Id);
@@ -80,7 +86,7 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, Sw
         var res = await game.JoinAsync(code, Who.GuestToken(http), user, nick, avatarId, color, own);
         if (res.Error != null) return new { ok = false, error = res.Error, kind = res.ErrorKind };
 
-        var group = Group(code);
+        var group = Group(res.Participant!.RoomId);
         if (res.Bumped is { } b)
         {
             var avatars = await game.AvatarsAsync();
@@ -98,11 +104,12 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, Sw
     /// <summary>Тапы хомяка пачкой (клиент шлёт раз в 250 мс). Лимит — 15 тапов в секунду на игрока.</summary>
     public async Task TapHamster(int count)
     {
-        if (Pid is not int pid || RoomId is not int roomId || Code is not string code || count <= 0) return;
+        if (Pid is not int pid || RoomId is not int roomId || count <= 0) return;
         var allowed = Buckets.GetOrAdd(pid, _ => new TapBucket()).Take(Math.Min(count, 100));
         if (allowed == 0) return;
         var (mine, total) = await rooms.AddTapsAsync(roomId, pid, allowed);
-        await Clients.Group(Group(code)).SendAsync("HamsterTapped", new { id = pid, count = allowed, mine, total });
+        if (mine == 0) return;
+        await Clients.Group(Group(roomId)).SendAsync("HamsterTapped", new { id = pid, count = allowed, mine, total });
     }
 
     /// <summary>Старт игры — только организатор (cookie km_host_{CODE}).</summary>
@@ -110,11 +117,11 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, Sw
     {
         if (Code is not string code) return new { ok = false, error = "Нет комнаты" };
         var room = await rooms.GetByCodeAsync(code);
-        if (room == null || !Who.IsHost(Context.GetHttpContext()!, room))
+        if (room == null || room.Id != RoomId || !Who.IsHost(Context.GetHttpContext()!, room))
             return new { ok = false, error = "Старт может нажать только организатор" };
         var (endsAt, error) = await game.StartAsync(room);
         if (error != null) return new { ok = false, error };
-        await Clients.Group(Group(code)).SendAsync("SwipingStarted", endsAt);
+        await Clients.Group(Group(room.Id)).SendAsync("SwipingStarted", endsAt);
         return new { ok = true, endsAt };
     }
 
@@ -130,7 +137,7 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, Sw
         if (res.Ok && res.State is not null)
         {
             await Clients.Caller.SendAsync("NextCard", res.State.Movie);
-            await Clients.Group(HostGroup(code)).SendAsync("ProgressUpdated", new { id = player, res.State.Rated });
+            await Clients.Group(HostGroup(room)).SendAsync("ProgressUpdated", new { id = player, res.State.Rated });
             if (res.Kindred) await Clients.Caller.SendAsync("KindredSpirit", movieId);
             foreach (var achievement in res.Achievements ?? [])
                 await Clients.Caller.SendAsync("Achievement", achievement);
@@ -147,11 +154,22 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, Sw
             await Clients.Caller.SendAsync("ConsensusUpdated", await play.ConsensusAsync(code, room));
     }
 
+    public Task<FinalState?> FinalState() => RoomId is int room
+        ? final.StateAsync(room, Item("isHost") is true, Pid) : Task.FromResult<FinalState?>(null);
+
+    public Task<object> PlaceBet(int movieId) => Cast(movieId, true);
+
+    public Task<object> Vote(int movieId) => Cast(movieId, false);
+
+    private Task<object> Cast(int movieId, bool bet) => RoomId is int room && Pid is int player
+        ? final.CastAsync(room, player, movieId, bet)
+        : Task.FromResult<object>(new { ok = false, error = "Войди в комнату" });
+
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        if (Pid is int pid && Code is string code &&
+        if (Pid is int pid && RoomId is int room &&
             Online.AddOrUpdate(pid, 0, (_, n) => Math.Max(0, n - 1)) == 0)
-            await Clients.Group(Group(code)).SendAsync("ParticipantLeft", pid);
+            await Clients.Group(Group(room)).SendAsync("ParticipantLeft", pid);
         await base.OnDisconnectedAsync(exception);
     }
 

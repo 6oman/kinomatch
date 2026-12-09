@@ -234,6 +234,57 @@ with sync_playwright() as pw:
     p2.screenshot(path=f"{SHOTS}/lobby-started.png")
     hp.screenshot(path=f"{SHOTS}/host-started.png")
 
+    # ---------- Этап 5: три телефона, ставка и ничья в финале ----------
+    finctx, finhost, fincode, finerrors = create_room(browser)
+    final_phones = [join(browser, fincode, nick, pick_index=i)[1]
+                    for i, nick in enumerate(("Рита", "Саша", "Дима"))]
+    finhost.click("#start")
+    for phone in final_phones:
+        expect(phone.frame_locator("iframe.room-screen").locator("#card")).to_be_visible(timeout=7000)
+    # Каждый игрок ставит «да» другому фильму. Проверяем переход таймера и финал,
+    # не тратя на ожидание полной продолжительности тестового вечера две минуты.
+    films = [int(value) for value in psql(
+        f"select rm.movie_id from room_movie rm join room r on r.id=rm.room_id where r.code='{fincode}' order by rm.position limit 3"
+    ).splitlines()]
+    for i, phone in enumerate(final_phones):
+        phone.evaluate("""async preferred => {
+            let state = (await KMRound.invoke('NextCard')).state;
+            while (state.movie) {
+                const vote = state.movie.id === preferred ? 'Like' : 'Dislike';
+                const result = await KMRound.invoke('Swipe', state.movie.id, vote, 700);
+                if (!result.ok) throw new Error(result.error);
+                state = result.state;
+            }
+        }""", films[i])
+    psql(f"update room set ends_at=now() where code='{fincode}' and status='Swiping'")
+    for phone in final_phones:
+        expect(phone.frame_locator("iframe[title='Ставка']").locator(".opt")).to_have_count(3, timeout=8000)
+    for phone in final_phones:
+        bets = phone.frame_locator("iframe[title='Ставка']")
+        bets.locator(".opt").first.click()
+        bets.locator("#go").click()
+        expect(bets.locator(".placed")).to_be_visible()
+    psql(f"update room set ends_at=now() where code='{fincode}' and status='Betting'")
+    for i, phone in enumerate(final_phones):
+        vote = phone.frame_locator("iframe[title='Голосование']")
+        expect(vote.locator(".opt")).to_have_count(3, timeout=8000)
+        vote.locator(".opt").nth(i).click()
+        vote.locator("#go").click()
+    expect(finhost.frame_locator("iframe[title='Финал']").locator("#s-spin.on")).to_be_visible(timeout=5000)
+    for phone in final_phones:
+        story = phone.frame_locator("iframe[title='Итоги вечера']")
+        expect(story.locator(".s1.on .h")).to_be_visible(timeout=12000)
+        check("итоги без навигации комнаты", phone.url.endswith(f"/room/{fincode}"))
+        story.locator("#next").click()
+        story.locator("#next").click()
+        expect(story.locator(".s3.on .st")).to_be_visible()
+    check("один финальный голос от каждого телефона",
+          psql(f"select count(*)=3 from revote_ballot v join room r on r.id=v.room_id where r.code='{fincode}'") == "t")
+    check("результат рулетки записан",
+          psql(f"select m.type from match_result m join room r on r.id=m.room_id where r.code='{fincode}'") == "roulette")
+    finhost.screenshot(path=f"{SHOTS}/final.png")
+    final_phones[0].screenshot(path=f"{SHOTS}/results.png")
+
     # гость, игравший в комнате, регистрируется — игра переходит в аккаунт
     pgst.goto(BASE + "/auth?m=after")
     pgst.screenshot(path=f"{SHOTS}/auth-after.png")

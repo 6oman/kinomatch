@@ -32,7 +32,7 @@
   };
   function playTone(kind) {
     if (muted || !window.AudioContext) return;
-    audio ||= new AudioContext();
+    audio ||= room.audio ||= new AudioContext();
     audio.resume().catch(() => {});
     const oscillator = audio.createOscillator(), gain = audio.createGain(), now = audio.currentTime;
     oscillator.frequency.setValueAtTime(kind === 'super' ? 660 : 340, now);

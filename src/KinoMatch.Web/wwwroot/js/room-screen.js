@@ -4,10 +4,49 @@
   iframe.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10;background:#fff9ed';
   iframe.hidden = true;
   document.body.append(iframe);
-  const screens = { swipe: 'Свайпы', projector: 'Проектор' };
-  let current, data, ready = false;
+  const screens = { swipe: 'Свайпы', projector: 'Проектор', bet: 'Ставка', vote: 'Голосование', final: 'Финал', results: 'Итоги вечера' };
+  let current, data, ready = false, isHost, knownPhase, loadingFinal = false, queued = false, roulette;
+  const phases = ['Lobby', 'Swiping', 'Betting', 'Voting', 'Finished'];
   window.KMRound = {
-    connect(conn) { this.connection = conn; },
+    connect(conn, host) {
+      this.connection = conn;
+      isHost = host;
+      if (phases.indexOf(knownPhase) > 1) this.syncFinal();
+      setInterval(() => {
+        if (phases.indexOf(knownPhase) > 1 && knownPhase !== 'Finished') this.syncFinal();
+        if (knownPhase === 'Swiping' && Date.parse(data?.endsAt) < Date.now()) this.syncFinal();
+      }, 1800);
+    },
+    phase(status) {
+      if (phases.indexOf(status) >= phases.indexOf(knownPhase)) knownPhase = status;
+      if (phases.indexOf(knownPhase) > 1) this.syncFinal();
+    },
+    async syncFinal() {
+      if (!this.connection) return;
+      if (loadingFinal) { queued = true; return; }
+      loadingFinal = true;
+      try {
+        const final = await this.invoke('FinalState');
+        if (!final || phases.indexOf(final.phase) < phases.indexOf(knownPhase)) return;
+        knownPhase = final.phase;
+        if (isHost) this.show('final', final);
+        else if (final.phase === 'Betting') this.show('bet', final);
+        else if (final.phase === 'Voting') this.show('vote', final);
+        else {
+          const left = Date.parse(final.finishedAt) + 6200 - Date.now();
+          if (final.outcome === 'roulette' && left > 400) {
+            this.show('final', final);
+            clearTimeout(roulette);
+            roulette = setTimeout(() => this.show('results', final), left);
+          } else this.show('results', final);
+        }
+      } catch {
+        // Следующее подключение или таймер восстановят состояние.
+      } finally {
+        loadingFinal = false;
+        if (queued) { queued = false; this.syncFinal(); }
+      }
+    },
     invoke(method, ...args) {
       if (this.connection?.state !== 'Connected') return Promise.reject(new Error('Нет соединения'));
       return this.connection.invoke(method, ...args);
@@ -23,7 +62,7 @@
       iframe.title = screens[screen] || screen;
       iframe.src = '/screens/' + screen + '.html';
       iframe.hidden = false;
-      document.querySelector(current === 'projector' ? '#wall' : 'body > main')?.setAttribute('inert', '');
+      document.querySelector(isHost || current === 'projector' ? '#wall' : 'body > main')?.setAttribute('inert', '');
     },
     refresh() { if (ready) iframe.contentWindow.KMScreen?.reconnect?.(); },
     event(name, value) { if (ready) iframe.contentWindow.KMScreen?.event?.(name, value); }

@@ -1,0 +1,27 @@
+
+h1{font:800 28px/1.08 var(--display);letter-spacing:-.5px;margin:16px 0 6px}
+.sub{font-size:15px;color:var(--ink-soft);line-height:1.4}
+.timer{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font:800 15px var(--display)}
+.timer i{flex:1;height:10px;border:2px solid var(--line);border-radius:6px;background:var(--paper);overflow:hidden}
+.timer i::before{content:"";display:block;height:100%;width:var(--w,70%);background:repeating-linear-gradient(90deg,var(--corn) 0 8px,#FFD266 8px 16px);transition:width 1s linear}
+.opts{display:grid;gap:12px;margin-top:12px}
+.opt{position:relative;display:grid;grid-template-columns:74px 1fr;gap:14px;align-items:center;padding:10px;background:var(--paper);border:2.5px solid var(--line);border-radius:20px;box-shadow:0 4px 0 var(--line);cursor:pointer;text-align:left;font:inherit;color:var(--ink);transition:transform .12s,background .15s}
+.opt img{width:74px;aspect-ratio:2/3;object-fit:cover;border:2px solid var(--line);border-radius:12px}
+.opt b{display:block;font:800 18px/1.1 var(--display)}.opt small{display:block;font-size:13px;color:var(--ink-soft);margin-top:4px}
+.opt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.opt[aria-pressed="true"]{background:var(--corn)}
+.opt[aria-pressed="true"]::after{content:"🎯";position:absolute;right:12px;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;background:var(--paper);border:2px solid var(--line);display:grid;place-items:center;font-size:22px;animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:translateY(-50%) scale(.2)}}
+.ask{display:contents}.placed .ask{display:none}
+.hint{font-size:13px;color:var(--ink-soft);text-align:center;margin-top:12px}
+.go{margin-top:auto;padding-top:18px}
+.done{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.placed .done{display:flex}
+.done .crystal{font-size:72px;animation:float 2.4s ease-in-out infinite}@keyframes float{50%{transform:translateY(-8px) rotate(4deg)}}
+.done h2{font:800 24px var(--display)}.done p{color:var(--ink-soft);line-height:1.45}
+.done .who{display:flex;gap:6px;justify-content:center;margin-top:6px}.done .who .av{width:38px;height:38px}
+@media (prefers-reduced-motion:reduce){.done .crystal{animation:none}}
+
+.opt-poster{width:44px;height:60px;border:2px solid var(--ink);border-radius:8px;display:block;flex:none}
+#choice-error{color:var(--ketchup)}
+#choice-error:empty{display:none}

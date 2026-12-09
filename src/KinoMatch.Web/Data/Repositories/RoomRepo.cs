@@ -97,6 +97,31 @@ public sealed class RoomRepo(Db db)
         return await r.ReadAsync() ? ReadRoom(r) : null;
     }
 
+    public async Task<Room?> GetScreenRoomAsync(string code, int? nightId, bool includeExpired = false)
+    {
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd($"""
+            SELECT {RoomCols} FROM room r LEFT JOIN collection c ON c.id = r.collection_id
+            WHERE r.code = @code AND
+                ((@id::int IS NULL AND r.expires_at > now() AND
+                    (r.status <> 'Finished' OR EXISTS (SELECT 1 FROM match_result mr WHERE mr.room_id = r.id)))
+                 OR (r.id = @id::int AND (@old OR r.expires_at > now())))
+            ORDER BY (r.status = 'Finished'), r.id DESC LIMIT 1
+            """).P("code", code.ToUpperInvariant()).P("id", nightId).P("old", includeExpired);
+        await using var reader = await cmd.ExecuteReaderAsync();
+        return await reader.ReadAsync() ? ReadRoom(reader) : null;
+    }
+
+    public async Task<Room?> GetByIdAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, int id, bool forUpdate = false)
+    {
+        await using var cmd = conn.Cmd($"""
+            SELECT {RoomCols} FROM room r LEFT JOIN collection c ON c.id = r.collection_id
+            WHERE r.id = @r {(forUpdate ? "FOR UPDATE OF r" : "")}
+            """, tx).P("r", id);
+        await using var reader = await cmd.ExecuteReaderAsync();
+        return await reader.ReadAsync() ? ReadRoom(reader) : null;
+    }
+
     public async Task<List<Participant>> GetParticipantsAsync(int roomId)
     {
         await using var conn = await db.OpenAsync();
@@ -162,7 +187,8 @@ public sealed class RoomRepo(Db db)
         await using var conn = await db.OpenAsync();
         await using var cmd = conn.Cmd("""
             WITH up AS (
-              INSERT INTO tap_stat (room_id, participant_id, taps) VALUES (@r, @p, @n)
+              INSERT INTO tap_stat (room_id, participant_id, taps)
+              SELECT r.id, @p, @n FROM room r WHERE r.id = @r AND r.status IN ('Lobby', 'Voting') FOR SHARE
               ON CONFLICT (room_id, participant_id) DO UPDATE SET taps = tap_stat.taps + EXCLUDED.taps
               RETURNING taps)
             SELECT (SELECT taps FROM up),
@@ -170,47 +196,57 @@ public sealed class RoomRepo(Db db)
             """).P("r", roomId).P("p", participantId).P("n", taps);
         await using var r = await cmd.ExecuteReaderAsync();
         await r.ReadAsync();
-        return (r.GetInt32(0), (int)r.GetInt64(1));
+        return r.IsDBNull(0) ? (0, 0) : (r.GetInt32(0), (int)r.GetInt64(1));
     }
 
     public async Task<Dictionary<int, int>> GetTapsAsync(int roomId)
     {
         await using var conn = await db.OpenAsync();
-        await using var cmd = conn.Cmd("SELECT participant_id, taps FROM tap_stat WHERE room_id = @r").P("r", roomId);
+        return await GetTapsAsync(conn, null, roomId);
+    }
+
+    public async Task<Dictionary<int, int>> GetTapsAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, int roomId)
+    {
+        await using var cmd = conn.Cmd("SELECT participant_id, taps FROM tap_stat WHERE room_id = @r", tx).P("r", roomId);
         await using var r = await cmd.ExecuteReaderAsync();
         var d = new Dictionary<int, int>();
         while (await r.ReadAsync()) d[r.GetInt32(0)] = r.GetInt32(1);
         return d;
     }
 
-    /// <summary>Последний вечер гостя — для режима /auth?m=after («сохрани этот вечер»).</summary>
-    public async Task<(string Code, string AvatarCode, string Color, string Nick, int Swipes)?> GetLastGuestNightAsync(Guid guestToken)
+    private const string NightSql = """
+        SELECT r.id, r.code, p.joined_at, p.nickname, a.code, p.avatar_color,
+               (SELECT count(*) FROM swipe s WHERE s.participant_id = p.id AND s.decision <> 'Skip')::int,
+               m.id, m.title,
+               (SELECT path FROM movie_image i WHERE i.movie_id = m.id AND i.kind = 'poster' ORDER BY sort, id LIMIT 1),
+               p.night_role, r.status
+        FROM participant p JOIN room r ON r.id = p.room_id JOIN avatar a ON a.id = p.avatar_id
+        LEFT JOIN match_result mr ON mr.room_id = r.id LEFT JOIN movie m ON m.id = mr.movie_id
+        """;
+
+    public async Task<NightSummary?> GetLastGuestNightAsync(Guid guestToken, int? nightId = null)
     {
         await using var conn = await db.OpenAsync();
-        await using var cmd = conn.Cmd("""
-            SELECT r.code, a.code, p.avatar_color, p.nickname,
-                   (SELECT count(*) FROM swipe s WHERE s.participant_id = p.id AND s.decision <> 'Skip')::int
-            FROM participant p JOIN room r ON r.id = p.room_id JOIN avatar a ON a.id = p.avatar_id
-            WHERE p.guest_token = @g AND p.user_id IS NULL
-            ORDER BY p.joined_at DESC LIMIT 1
-            """).P("g", guestToken);
-        await using var r = await cmd.ExecuteReaderAsync();
-        if (!await r.ReadAsync()) return null;
-        return (r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt32(4));
+        await using var cmd = conn.Cmd(NightSql + """
+             WHERE p.guest_token = @g AND p.user_id IS NULL AND (@night::int IS NULL OR r.id = @night::int)
+             ORDER BY p.joined_at DESC LIMIT 1
+            """).P("g", guestToken).P("night", nightId);
+        await using var reader = await cmd.ExecuteReaderAsync();
+        return await reader.ReadAsync() ? ReadNight(reader) : null;
     }
 
-    /// <summary>Вечера пользователя (включая сыгранные гостем до регистрации) — для кабинета.</summary>
-    public async Task<List<(string Code, DateTime JoinedAt, string Nick, string AvatarCode, string Color)>> GetUserNightsAsync(int userId)
+    public async Task<List<NightSummary>> GetUserNightsAsync(int userId)
     {
         await using var conn = await db.OpenAsync();
-        await using var cmd = conn.Cmd("""
-            SELECT r.code, p.joined_at, p.nickname, a.code, p.avatar_color
-            FROM participant p JOIN room r ON r.id = p.room_id JOIN avatar a ON a.id = p.avatar_id
-            WHERE p.user_id = @u ORDER BY p.joined_at DESC
-            """).P("u", userId);
-        await using var r = await cmd.ExecuteReaderAsync();
-        var list = new List<(string, DateTime, string, string, string)>();
-        while (await r.ReadAsync()) list.Add((r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetString(3), r.GetString(4)));
+        await using var cmd = conn.Cmd(NightSql + " WHERE p.user_id = @u ORDER BY p.joined_at DESC").P("u", userId);
+        await using var reader = await cmd.ExecuteReaderAsync();
+        var list = new List<NightSummary>();
+        while (await reader.ReadAsync()) list.Add(ReadNight(reader));
         return list;
     }
+
+    private static NightSummary ReadNight(NpgsqlDataReader r) => new(
+        r.GetInt32(0), r.GetString(1), r.GetDateTime(2), r.GetString(3), r.GetString(4), r.GetString(5), r.GetInt32(6),
+        r.IsDBNull(7) ? null : r.GetInt32(7), r.Get<string>("title"), r.IsDBNull(9) ? null : r.GetString(9),
+        r.Get<string>("night_role"), r.GetString(11));
 }

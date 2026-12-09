@@ -1,10 +1,10 @@
 // Подключение к RoomHub. handlers — события сервера; onSnapshot вызывается после каждого (пере)подключения
 // с ответом WatchRoom(code): {ok, status, endsAt, isHost, me, participants, tapsTotal, tapsMine}.
 window.KMHub={
-  async connect(code,handlers,onSnapshot){
+  async connect(code,handlers,onSnapshot,night=null){
     const c=new signalR.HubConnectionBuilder().withUrl('/hubs/room').withAutomaticReconnect([0,1000,2000,5000,5000,10000]).build();
     for(const [name,fn] of Object.entries(handlers))c.on(name,fn);
-    const watch=async()=>{const s=await c.invoke('WatchRoom',code);onSnapshot&&onSnapshot(s);return s};
+    const watch=async()=>{const s=await (night == null ? c.invoke('WatchRoom',code) : c.invoke('WatchNight',code,night));onSnapshot&&onSnapshot(s);return s};
     c.onreconnected(watch);
     for(let i=0;;i++){try{await c.start();break}catch(e){if(i>5)throw e;await new Promise(r=>setTimeout(r,1000*(i+1)))}}
     await watch();
