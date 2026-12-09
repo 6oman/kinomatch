@@ -8,22 +8,24 @@ public sealed class MovieRepo(Db db)
     /// <summary>Порог качества для колоды «Наугад».</summary>
     public const decimal RandomMinRating = 6.5m;
 
+    private const string Visible = " WHERE NOT m.hidden AND m.deleted_at IS NULL";
+
     private const string LiteSql = """
         SELECT m.id, m.title, m.year, m.duration_min, m.age_rating, m.imdb_rating, m.kp_rating, m.color,
                (SELECT path FROM movie_image i WHERE i.movie_id = m.id AND i.kind = 'poster' ORDER BY sort LIMIT 1) AS poster,
-               COALESCE((SELECT array_agg(genre_id::int ORDER BY genre_id) FROM movie_genre g WHERE g.movie_id = m.id), '{}') AS genres
+               COALESCE((SELECT array_agg(genre_id::int ORDER BY genre_id) FROM movie_genre g WHERE g.movie_id = m.id), '{}') AS genres, m.tmdb_rating
         FROM movie m
         """;
 
     private static MovieLite ReadLite(NpgsqlDataReader r) => new(
         r.GetInt32(0), r.GetString(1), r.GetInt16(2), r.IsDBNull(3) ? null : r.GetInt16(3), r.GetInt16(4),
         r.IsDBNull(5) ? null : r.GetDecimal(5), r.IsDBNull(6) ? null : r.GetDecimal(6), r.GetString(7),
-        r.IsDBNull(8) ? null : r.GetString(8), r.GetFieldValue<int[]>(9));
+        r.IsDBNull(8) ? null : r.GetString(8), r.GetFieldValue<int[]>(9), r.IsDBNull(10) ? null : r.GetDecimal(10));
 
     public async Task<List<MovieLite>> GetCatalogLiteAsync()
     {
         await using var conn = await db.OpenAsync();
-        await using var cmd = conn.Cmd(LiteSql + " ORDER BY m.popularity DESC, m.id");
+        await using var cmd = conn.Cmd(LiteSql + Visible + " ORDER BY m.popularity DESC, m.id");
         await using var r = await cmd.ExecuteReaderAsync();
         var list = new List<MovieLite>();
         while (await r.ReadAsync()) list.Add(ReadLite(r));
@@ -39,14 +41,17 @@ public sealed class MovieRepo(Db db)
                ARRAY(SELECT p.name FROM movie_cast mc JOIN person p ON p.id = mc.person_id WHERE mc.movie_id = m.id AND role = 'director' ORDER BY sort, p.id),
                ARRAY(SELECT p.name FROM movie_cast mc JOIN person p ON p.id = mc.person_id WHERE mc.movie_id = m.id AND role = 'actor' ORDER BY sort, p.id),
                COALESCE((SELECT jsonb_agg(jsonb_build_object('Source', source, 'Excerpt', excerpt, 'Url', url) ORDER BY id)
-                         FROM movie_review mr WHERE mr.movie_id = m.id), '[]'::jsonb)::text
+                         FROM movie_review mr WHERE mr.movie_id = m.id), '[]'::jsonb)::text,
+               m.tmdb_rating, m.hidden,
+               ARRAY(SELECT COALESCE(mc.character_name, '') FROM movie_cast mc JOIN person p ON p.id = mc.person_id
+                     WHERE mc.movie_id = m.id AND role = 'actor' ORDER BY sort, p.id)
         FROM movie m
         """;
 
     public async Task<MovieCard?> GetCardAsync(int id)
     {
         await using var conn = await db.OpenAsync();
-        return (await ReadCardsAsync(conn, null, " WHERE m.id = @id", id)).SingleOrDefault();
+        return (await ReadCardsAsync(conn, null, Visible + " AND m.id = @id", id)).SingleOrDefault();
     }
 
     public Task<List<MovieCard>> GetRoomCardsAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, int room) =>
@@ -55,16 +60,39 @@ public sealed class MovieRepo(Db db)
     public async Task<MovieCard?> GetCardAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int id) =>
         (await ReadCardsAsync(conn, tx, " WHERE m.id = @id", id)).SingleOrDefault();
 
-    private static async Task<List<MovieCard>> ReadCardsAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, string tail, int id)
+    public async Task<List<MovieCard>> GetCardsAsync(bool admin)
     {
-        await using var cmd = conn.Cmd(CardSql + tail, tx).P("id", id);
+        await using var conn = await db.OpenAsync();
+        return await ReadCardsAsync(conn, null, (admin ? " WHERE m.deleted_at IS NULL" : Visible) + " ORDER BY m.popularity DESC, m.id", null);
+    }
+
+    public async Task<List<MovieLite>> SimilarAsync(int id)
+    {
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd(LiteSql + Visible + """
+             AND m.id <> @id AND EXISTS (
+                 SELECT 1 FROM movie_genre a JOIN movie_genre b USING (genre_id) WHERE a.movie_id = @id AND b.movie_id = m.id
+             )
+             ORDER BY m.popularity DESC, m.id LIMIT 3
+            """).P("id", id);
+        await using var reader = await cmd.ExecuteReaderAsync();
+        var result = new List<MovieLite>();
+        while (await reader.ReadAsync()) result.Add(ReadLite(reader));
+        return result;
+    }
+
+    private static async Task<List<MovieCard>> ReadCardsAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, string tail, int? id)
+    {
+        await using var cmd = conn.Cmd(CardSql + tail, tx);
+        if (id.HasValue) cmd.P("id", id.Value);
         await using var reader = await cmd.ExecuteReaderAsync();
         var result = new List<MovieCard>();
         while (await reader.ReadAsync())
             result.Add(new(reader.GetInt32(0), reader.GetString(1), Str(2), reader.GetInt16(3), Small(4), reader.GetInt16(5),
                 Str(6), Str(7), Decimal(8), Decimal(9), Small(10), Small(11), Str(12), reader.GetDecimal(13), reader.GetString(14),
                 Str(15), reader.GetFieldValue<string[]>(16), reader.GetFieldValue<string[]>(17), reader.GetFieldValue<string[]>(18),
-                reader.GetFieldValue<string[]>(19), System.Text.Json.JsonSerializer.Deserialize<Review[]>(reader.GetString(20)) ?? []));
+                reader.GetFieldValue<string[]>(19), System.Text.Json.JsonSerializer.Deserialize<Review[]>(reader.GetString(20)) ?? [],
+                Decimal(21), reader.GetBoolean(22), reader.GetFieldValue<string[]>(23)));
 
         return result;
 
@@ -89,7 +117,7 @@ public sealed class MovieRepo(Db db)
         await using var conn = await db.OpenAsync();
         var result = new List<(int Id, string Name, string Color, int Count)>();
         await using (var cmd = conn.Cmd("""
-            SELECT c.id, c.name, c.color, (SELECT count(*) FROM collection_movie cm WHERE cm.collection_id = c.id)::int
+            SELECT c.id, c.name, c.color, (SELECT count(*) FROM collection_movie cm JOIN movie m ON m.id = cm.movie_id WHERE cm.collection_id = c.id AND NOT m.hidden AND m.deleted_at IS NULL)::int
             FROM collection c ORDER BY c.sort, c.id
             """))
         await using (var r = await cmd.ExecuteReaderAsync())
@@ -108,7 +136,7 @@ public sealed class MovieRepo(Db db)
 
         var all = (await GetCatalogLiteAsync()).ToDictionary(m => m.Id);
         return result.Select(c => new Collection(c.Id, c.Name, c.Color, c.Count,
-            fans.TryGetValue(c.Id, out var f) ? f.Select(id => all[id]).ToList() : [])).ToList();
+            fans.TryGetValue(c.Id, out var f) ? f.Where(all.ContainsKey).Select(id => all[id]).ToList() : [])).ToList();
     }
 
     /// <summary>Случайные фильмы для колоды. exclude — уже отобранные (ручной выбор).</summary>
@@ -117,12 +145,12 @@ public sealed class MovieRepo(Db db)
         if (count <= 0) return [];
         await using var conn = await db.OpenAsync();
         await using var cmd = conn.Cmd("");
-        var where = new List<string> { "NOT (m.id = ANY(@ex))" };
+        var where = new List<string> { "NOT m.hidden", "m.deleted_at IS NULL", "NOT (m.id = ANY(@ex))" };
         cmd.P("ex", exclude);
         switch (source)
         {
             case "random":
-                where.Add("GREATEST(COALESCE(m.imdb_rating, 0), COALESCE(m.kp_rating, 0)) >= @minr");
+                where.Add("GREATEST(COALESCE(m.imdb_rating, 0), COALESCE(m.kp_rating, 0), COALESCE(m.tmdb_rating, 0)) >= @minr");
                 cmd.P("minr", RandomMinRating);
                 break;
             case "preset":
@@ -150,7 +178,7 @@ public sealed class MovieRepo(Db db)
     {
         if (ids.Length == 0) return [];
         await using var conn = await db.OpenAsync();
-        await using var cmd = conn.Cmd("SELECT id FROM movie WHERE id = ANY(@ids)").P("ids", ids);
+        await using var cmd = conn.Cmd("SELECT m.id FROM movie m" + Visible + " AND m.id = ANY(@ids)").P("ids", ids);
         var set = new HashSet<int>();
         await using var r = await cmd.ExecuteReaderAsync();
         while (await r.ReadAsync()) set.Add(r.GetInt32(0));
@@ -179,7 +207,7 @@ public sealed class MovieRepo(Db db)
         }
         if (f.Rate is > 0 and < 4)
         {
-            where.Add("GREATEST(COALESCE(m.imdb_rating, 0), COALESCE(m.kp_rating, 0)) >= @minrate");
+            where.Add("GREATEST(COALESCE(m.imdb_rating, 0), COALESCE(m.kp_rating, 0), COALESCE(m.tmdb_rating, 0)) >= @minrate");
             cmd.P("minrate", DeckFilters.RateMin[f.Rate]);
         }
         if (f.Age is >= 0 and < 5)

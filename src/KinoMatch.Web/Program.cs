@@ -42,6 +42,9 @@ builder.Services.AddSingleton<SwipeRepo>();
 builder.Services.AddSingleton<SwipeService>();
 builder.Services.AddSingleton<FinalRepo>();
 builder.Services.AddSingleton<FinalService>();
+builder.Services.AddSingleton<WatchlistRepo>();
+builder.Services.AddSingleton<CatalogStatsRepo>();
+builder.Services.AddSingleton<AdminMovieRepo>();
 builder.Services.AddHostedService<RoundClock>();
 
 var app = builder.Build();

@@ -1,5 +1,6 @@
 @page "/404"
 @{
+    Response.StatusCode = 404;
     var room = Request.Query["room"] == "1";
 }
 <partial name="_Oops" model="@(room

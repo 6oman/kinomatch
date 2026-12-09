@@ -1,0 +1,22 @@
+@model string
+@inject KinoMatch.Web.Data.Repositories.UserRepo Accounts
+@inject KinoMatch.Web.Services.GameService Game
+@{
+    var userId = Who.UserId(User);
+    var account = userId is int id ? await Accounts.GetAsync(id) : null;
+    var avatar = account is null ? "fox" : (await Game.AvatarsAsync()).FirstOrDefault(a => a.Id == account.AvatarId)?.Code ?? "fox";
+}
+<nav>
+    <a class="logo" href="/"><i></i>КиноМэтч</a>
+    <div class="links">
+        <a class="l" href="/create">Создать комнату</a>
+        <a class="l" aria-current="@(Model == "catalog" ? "page" : null)" href="/catalog">Каталог</a>
+        @if (User.IsInRole("Admin")) { <a class="l" href="/admin">Админка</a> }
+        @if (Model != "me")
+        {
+            <a href="@(account is null ? "/auth?m=login" : "/me")" aria-label="@(account is null ? "Войти" : "Мой кабинет")">
+              <div class="av me" style="background:var(--@(account?.AvatarColor ?? "soda"))"><img src="/avatars/@(avatar).svg" alt=""></div>
+            </a>
+        }
+    </div>
+</nav>

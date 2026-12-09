@@ -5,11 +5,11 @@ namespace KinoMatch.Web.Data.Repositories;
 
 public sealed class UserRepo(Db db)
 {
-    private const string Cols = "id, email, password_hash, nickname, avatar_id, avatar_color";
+    private const string Cols = "id, email, password_hash, nickname, avatar_id, avatar_color, created_at";
 
     private static User Read(NpgsqlDataReader r) => new(
         r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3),
-        r.IsDBNull(4) ? null : r.GetInt16(4), r.GetString(5));
+        r.IsDBNull(4) ? null : r.GetInt16(4), r.GetString(5), r.GetDateTime(6));
 
     public async Task<User?> FindByEmailAsync(string email)
     {
@@ -79,6 +79,7 @@ public sealed class UserRepo(Db db)
             await using var cmd = conn.Cmd(
                 "UPDATE participant SET user_id = @u WHERE guest_token = @g AND user_id IS NULL", tx).P("u", userId).P("g", gt);
             await cmd.ExecuteNonQueryAsync();
+            await WatchlistRepo.TransferSupersAsync(conn, tx, userId);
         }
 
         await tx.CommitAsync();

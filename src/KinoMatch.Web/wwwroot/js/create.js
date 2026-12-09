@@ -4,6 +4,8 @@ const $=id=>document.getElementById(id);
 const KM=window.KM,M=KM.movies,TOTAL=M.length;
 const QS=new URLSearchParams(location.search),PRE=(QS.get('picks')||'').split(',').map(Number).filter(Boolean);
 const FROM=QS.get('from')==='catalog'||PRE.length>0;
+const fromQuery=name=>(QS.get(name)||'').split(',').filter(Boolean).map(Number);
+const one=(name,fallback,max)=>{const [v]=fromQuery(name);return Number.isInteger(v)&&v>=0&&v<=max?v:fallback};
 const word=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const RANDOM_OK=M.filter(m=>m.rating>=KM.randomMinRating).length;
@@ -16,10 +18,10 @@ const card=m=>m.poster?`<img src="${m.poster}" alt="">`:`<i class="back" style="
 DECKS.forEach(([n,c,bg,im],i)=>$('decks').insertAdjacentHTML('beforeend',`<label><input class="sr" type="radio" name="deck" value="${i}"${i===(FROM?OWN:0)?' checked':''}><span class="deck"><div class="fan" style="--bg:var(${bg})">${im==='?'?'<i class="back">?</i><i class="back">?</i><i class="back">?</i>':im?im.map(m=>card(m)).join(''):'<span class="plus">+</span>'}</div><div><b>${esc(n)}</b><small>${im==='?'?'случайные хорошие фильмы':im?c+' '+word(c,'фильм','фильма','фильмов'):'жанры, годы, оценка, возраст'}</small></div></span></label>`));
 if(DECKS.length>6)$('decks').classList.add('seven');
 const chips=(id,name,list,type='checkbox',on=[])=>list.forEach((t,i)=>$(id).insertAdjacentHTML('beforeend',`<label><input class="sr" type="${type}" name="${name}" value="${i}"${on.includes(i)?' checked':''}><span class="chip">${esc(t)}</span></label>`));
-chips('genres','g',KM.genres.map(g=>g.name),'checkbox',[]);
-chips('years','y',['до 1990','90-е','2000-е','2010-е','2020-е'],'checkbox',[]);
+chips('genres','g',KM.genres.map(g=>g.name),'checkbox',fromQuery('g'));
+chips('years','y',['до 1990','90-е','2000-е','2010-е','2020-е'],'checkbox',fromQuery('y'));
 const seg=(id,name,list,on)=>list.forEach((t,i)=>$(id).insertAdjacentHTML('beforeend',`<label><input class="sr" type="radio" name="${name}" value="${i}"${i===on?' checked':''}><span>${t}</span></label>`));
-seg('len','l',['до 1,5 ч','до 2 ч','любая'],2);seg('rate','r',['любая','★ 6','★ 7','★ 8'],0);seg('age','a',['0+','6+','12+','16+','18+'],4);seg('size','s',SIZES.map(String),2);
+seg('len','l',['до 1,5 ч','до 2 ч','любая'],one('l',2,2));seg('rate','r',['любая','★ 6','★ 7','★ 8'],one('r',0,3));seg('age','a',['0+','6+','12+','16+','18+'],one('a',4,4));seg('size','s',SIZES.map(String),one('s',2,5));
 
 const val=n=>+(document.querySelector(`input[name="${n}"]:checked`)||{value:-1}).value;
 const vals=n=>[...document.querySelectorAll(`input[name="${n}"]:checked`)].map(i=>+i.value);
@@ -54,7 +56,7 @@ function update(){
   if(n<5){$('time').textContent='—';$('after').textContent='Ослабь фильтры, чтобы создать комнату';return}
   $('after').textContent=KM.error||'Откроется сцена с QR-кодом для друзей'}
 const FILMS=M.map(m=>[m.title,m.poster||'--'+m.color]);
-const SEL=new Set(PRE.map(id=>M.findIndex(m=>m.id===id)).filter(i=>i>=0));let TAB=FROM?'p':'f',FILL='rand';
+const SEL=new Set(PRE.map(id=>M.findIndex(m=>m.id===id)).filter(i=>i>=0));let TAB=PRE.length||QS.get('tab')==='p'?'p':'f',FILL=['rand','filters','none'].includes(QS.get('fill'))?QS.get('fill'):'rand';
 const posterHTML=f=>f[1].startsWith('--')?`<div class="ph" style="--bg:var(${f[1]})">${esc(f[0])}</div>`:`<img src="${f[1]}" alt="">`;
 function drawPick(){const q=$('ps').value.trim().toLowerCase();
   $('pgrid').innerHTML=FILMS.map((f,i)=>[f,i]).filter(([f])=>!q||f[0].toLowerCase().includes(q)).map(([f,i])=>`<button type="button" class="pf" data-i="${i}" aria-pressed="${SEL.has(i)}"><div class="pp">${posterHTML(f)}<span class="tick">${SEL.has(i)?'✓':'+'}</span></div><span class="t">${esc(f[0])}</span></button>`).join('')||'<p>Не нашли — попробуй в каталоге</p>';
@@ -84,5 +86,11 @@ function renderPv(d,n){const [name,,bg,im]=DECKS[d],st=$('stack');
   if(L.length){st.innerHTML=L.map((m,k)=>{const kk=k-(L.length-1)/2;return m.poster?`<img style="--k:${kk}" src="${m.poster}" alt="">`:`<i class="back" style="--k:${kk};background:var(--${m.color});color:var(--ink);-webkit-text-stroke:0;font:800 13px/1.1 var(--display);padding:6px;place-items:end start">${esc(m.title)}</i>`}).join('')}
   else st.innerHTML=ks.map(k=>`<i class="back" style="--k:${k}">?</i>`).join('');
   st.classList.remove('shuffle');void st.offsetWidth;st.classList.add('shuffle')}
+const catalogLink=document.querySelector('.tocat');
+catalogLink.addEventListener('click',()=>{
+  const params=new URLSearchParams({edit:1,back:1,tab:TAB,s:val('s'),fill:FILL,picks:$('picks').value,
+    g:vals('g').join(','),y:vals('y').join(','),l:val('l'),r:val('r'),a:val('a')});
+  catalogLink.href='/catalog?'+params;
+});
 document.addEventListener('change',update);update();
 $('form').addEventListener('submit',e=>{if($('go').disabled){e.preventDefault();return}update();$('go').textContent='Создаём комнату…'});

@@ -1,0 +1,46 @@
+@page "/catalog"
+@model CatalogModel
+<!doctype html>
+<html lang="ru">
+<head>
+  <partial name="_Head" model="@("КиноМэтч — каталог")" />
+  <link rel="stylesheet" href="/css/catalog.css" asp-append-version="true">
+</head>
+<body>
+<div class="wrap @(Model.Edit ? "edit" : "")" id="root">
+  <partial name="_CatalogNav" model="@("catalog")" />
+  <div class="editbar"><a href="/create">← К комнате</a><p><b>Меняешь колоду для новой комнаты.</b><span> Отметь фильмы «＋ в колоду» или сними лишние</span></p></div>
+  <h1 id="h1"> @(Model.Edit ? "Колода из каталога" : "Каталог фильмов")</h1>
+  <div class="bar">
+    <label class="search" id="sw"><svg viewBox="0 0 24 24" fill="none" stroke="#26221D" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Название, режиссёр или актёр" aria-label="Поиск фильма"><button type="button" id="clear" aria-label="Очистить поиск">×</button></label>
+    <select id="sort" aria-label="Сортировка"><option value="pop">Сначала популярные</option><option value="score">По оценке</option><option value="new">Сначала новые</option></select>
+    <button class="only" id="only" type="button" aria-pressed="false">Только в колоде</button>
+    <button class="fbtn" id="fbtn" type="button">Фильтры<b id="fcount" hidden></b></button>
+  </div>
+  <div class="layout">
+    <aside class="filters" id="filters" aria-label="Фильтры">
+      <div class="fhead"><b>Фильтры</b><button type="button" id="done">Показать</button></div>
+      <h2>Жанры</h2><div class="chips" id="g"></div>
+      <h2>Годы</h2><div class="chips" id="y"></div>
+      <h2>Длительность</h2><div class="chips" id="l"></div>
+      <h2>Оценка зрителей</h2><div class="chips" id="r"></div>
+      <h2>Возраст, не выше</h2><div class="chips" id="a"></div>
+      <button class="reset" type="button" id="reset">Сбросить фильтры</button>
+    </aside>
+    <main>
+      <p class="found" id="found"></p>
+      <div class="grid" id="grid"></div>
+      <div class="empty"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M20 30h80l-8 66H28z" fill="#FFFDF7" stroke="#26221D" stroke-width="3" stroke-linejoin="round"/><path d="M33 30l4 66M47 30l2 66M61 30v66M75 30l-2 66M89 30l-4 66" stroke="#E8412C" stroke-width="5"/><circle cx="48" cy="18" r="9" fill="#FFF1C7" stroke="#26221D" stroke-width="2.5"/><circle cx="70" cy="16" r="8" fill="#FFF1C7" stroke="#26221D" stroke-width="2.5"/></svg>
+        <h3>Ничего не нашли</h3><p>Попробуй другое название или убери пару фильтров</p><button type="button" id="reset2">Сбросить всё</button></div>
+      <button class="more" id="more" type="button">Показать ещё</button>
+      <div class="tray" id="tray"><div><div class="minis" id="minis"></div><p id="trayT"></p><button class="clr" id="clr" type="button" hidden>Очистить</button><a class="go" id="go" href="/create">Собрать комнату</a></div></div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<form id="action-token" method="post" hidden>@Html.AntiForgeryToken()</form>
+<script>window.KM = @Json.Serialize(Model.ClientData);</script>
+<script src="/js/catalog-actions.js" asp-append-version="true"></script>
+<script src="/js/catalog.js" asp-append-version="true"></script>
+</body>
+</html>

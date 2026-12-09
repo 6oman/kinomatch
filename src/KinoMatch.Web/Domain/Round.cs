@@ -4,7 +4,7 @@ public record Review(string Source, string Excerpt, string? Url);
 public record MovieCard(int Id, string Title, string? OriginalTitle, int Year, int? DurationMin, int AgeRating,
     string? Logline, string? Synopsis, decimal? Imdb, decimal? Kp, int? Rt, int? Metacritic, string? Country,
     decimal Popularity, string Color, string? Poster, string[] Stills, string[] Genres, string[] Directors,
-    string[] Cast, Review[] Reviews);
+    string[] Cast, Review[] Reviews, decimal? Tmdb = null, bool Hidden = false, string[]? Characters = null);
 
 public record MovieScore(int Id, string Color, string? Poster, int Likes, int Supers)
 {

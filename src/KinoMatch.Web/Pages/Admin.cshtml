@@ -1,16 +1,105 @@
 @page "/admin"
-@* Временная админка (этап 2): доступ только с ролью Admin. Полная версия по design/admin.html — этап 6. *@
+@model AdminModel
+@{
+    var snap = Model.Snapshot;
+    var ready = Model.Films.Count(m => m.Poster != null && m.Stills.Length > 0);
+    var noPoster = Model.Films.Count(m => m.Poster == null);
+    var top = Math.Max(1, snap.GamesByDay.DefaultIfEmpty().Max());
+    string Phase(string status) => status switch
+    {
+        "Swiping" => "свайпают", "Betting" => "ставки", "Voting" => "голосуют", "Finished" => "итоги", _ => "лобби"
+    };
+}
 <!doctype html>
 <html lang="ru">
 <head>
-<partial name="_Head" model="@("КиноМэтч — админка")" />
-<link rel="stylesheet" href="/css/stub.css" asp-append-version="true">
+  <partial name="_Head" model="@("КиноМэтч — админка")" />
+  <link rel="stylesheet" href="/css/admin.css" asp-append-version="true">
 </head>
 <body>
-<main class="stub">
-  <div class="top"><a class="logo" href="/"><i></i>КиноМэтч</a><a href="/me">Кабинет</a></div>
-  <h1>Админка</h1>
-  <p class="sub">Вы вошли как @User.Identity?.Name. Управление фильмами появится на этапе 6.</p>
-</main>
+<div class="shell">
+  <aside class="side">
+    <a class="logo" href="/"><i></i>КиноМэтч</a>
+    <div class="role">Админка · @User.Identity?.Name</div>
+    <a href="#films" class="on">Фильмы <span>@Model.Films.Count</span></a>
+    @foreach (var entry in snap.Counts)
+    {
+      <div class="side-stat">@entry.Key <span>@entry.Value</span></div>
+    }
+    <div class="now">
+      <h3>Комнаты</h3>
+      @if (snap.Rooms.Length == 0) { <p>Пока пусто</p> }
+      @foreach (var room in snap.Rooms)
+      {
+        <div class="live @(room.Phase == "Finished" ? "off" : "")"><i></i><b>@room.Code</b><span>@room.Players · @Phase(room.Phase)</span></div>
+      }
+    </div>
+    <div class="now">
+      <h3>Игры за семь дней</h3>
+      <svg viewBox="0 0 200 54" class="spark" role="img" aria-label="Игры по дням: @string.Join(", ", snap.GamesByDay)">
+        @for (int i = 0; i < snap.GamesByDay.Length; i++)
+        {
+          var height = Math.Max(3, snap.GamesByDay[i] * 46 / top);
+          <rect x="@(4 + 28 * i)" y="@(52 - height)" width="20" height="@height" rx="3" fill="@(i == 6 ? "#E8412C" : "#FFC23A")" />
+        }
+      </svg>
+      <div class="sparkl"><span>6 дней назад</span><span>Сегодня</span></div>
+    </div>
+    <div class="me2"><div><b>@User.Identity?.Name</b><span>Админ</span></div>
+      <form method="post" asp-page="/Auth" asp-page-handler="Logout"><button type="submit" class="sign-out" aria-label="Выйти">⎋</button></form>
+    </div>
+    <a class="back" href="/">← На сайт</a>
+  </aside>
+  <main id="films">
+    <div class="head"><h1>Фильмы <small>@Model.Films.Count в админке</small></h1><button class="btn main" type="button" id="add">＋ Добавить фильм</button></div>
+    <div class="kpis">
+      <div class="kpi"><b>@Model.Films.Count(m => !m.Hidden)</b><span>в каталоге</span></div>
+      <div class="kpi"><b>@ready</b><span>с постером и кадрами</span></div>
+      <div class="kpi warn"><b>@noPoster</b><span>без постера</span></div>
+      <div class="kpi"><b>@(snap.LastImport?.ToString("dd.MM.yyyy") ?? "—")</b><span>последний импорт</span></div>
+    </div>
+    <div class="tools">
+      <input id="query" type="search" placeholder="Найти по названию" aria-label="Поиск">
+      <select id="genre" aria-label="Жанр"><option value="">Все жанры</option>@foreach (var genre in Model.Genres) { <option>@genre.Name</option> }</select>
+      <select id="status" aria-label="Статус"><option value="">Все</option><option value="missing">Без постера</option><option value="hidden">Скрытые</option></select>
+    </div>
+    <table>
+      <thead><tr><th></th><th>Фильм</th><th>Год</th><th>Жанры</th><th>Возраст</th><th>Оценки</th><th>В играх</th><th>Статус</th><th></th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <div class="pager"><span id="paging"></span><span><button class="btn" type="button" id="previous">← Назад</button> <button class="btn" type="button" id="following">Дальше →</button></span></div>
+  </main>
+</div>
+<aside class="drawer" id="drawer" aria-label="Правка фильма" inert>
+  <h2><span id="dt"></span><button type="button" id="dx" aria-label="Закрыть">×</button></h2>
+  <form id="edit" method="post">
+    @Html.AntiForgeryToken()
+    <label class="f"><span>Название</span><input name="title" id="ft" required maxlength="200"></label>
+    <label class="f"><span>Оригинальное название</span><input name="originalTitle" maxlength="200"></label>
+    <div class="row"><label class="f"><span>Год</span><input name="year" type="number" min="1888" max="2100" required></label>
+      <label class="f"><span>Минут</span><input name="durationMin" type="number" min="1" max="32767"></label>
+      <label class="f"><span>Возраст</span><select name="ageRating">
+        @foreach (int age in new[] { 0, 6, 12, 16, 18 }) { <option value="@age">@(age)+</option> }
+      </select></label></div>
+    <label class="f"><span>Логлайн</span><input name="logline" maxlength="300"></label>
+    <label class="f"><span>Синопсис</span><textarea name="synopsis" maxlength="20000"></textarea></label>
+    <div class="row">
+      <label class="f"><span>IMDb</span><input name="imdb" type="number" min="0" max="10" step=".1"></label>
+      <label class="f"><span>КП</span><input name="kp" type="number" min="0" max="10" step=".1"></label>
+      <label class="f"><span>RT, %</span><input name="rt" type="number" min="0" max="100"></label>
+    </div>
+    <label class="f"><span>Жанры</span><select name="genres" multiple size="4">
+      @foreach (var genre in Model.Genres) { <option>@genre.Name</option> }
+    </select></label>
+    <label class="f"><span>Показывать в каталоге и играх</span><select name="hidden"><option value="false">Да</option><option value="true">Скрыть</option></select></label>
+    <p id="form-error" role="alert"></p>
+    <div class="btns"><button class="btn main" type="submit" id="save">Сохранить</button><button class="btn" type="button" id="cancel">Отмена</button></div>
+  </form>
+</aside>
+<div class="confirm" id="confirm" role="dialog" aria-modal="true" aria-labelledby="ct" inert><div><h3 id="ct">Удалить фильм?</h3><p id="cp"></p><div class="btns"><button class="btn" type="button" id="no">Отмена</button><button class="btn main" type="button" id="yes">Удалить</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>window.KMAdmin = @Json.Serialize(new { movies = Model.Films, supers = snap.Supers });</script>
+<script src="/js/catalog-actions.js" asp-append-version="true"></script>
+<script src="/js/admin.js" asp-append-version="true"></script>
 </body>
 </html>

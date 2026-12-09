@@ -1,0 +1,137 @@
+@page "/movie/{id:int}"
+@model MovieModel
+@{
+    var film = Model.Film;
+    var stats = Model.Stats;
+    var percent = stats.Rated > 0 ? (int)Math.Round(100d * stats.Likes / stats.Rated) : 0;
+    var backdrop = film.Stills.FirstOrDefault() ?? film.Poster;
+    var crew = film.Directors.Select(name => (Name: name, Role: "режиссёр"))
+        .Concat(film.Cast.Select((name, i) => (Name: name, Role: film.Characters?.ElementAtOrDefault(i) is { Length: > 0 } part ? part : "в ролях")));
+    var ratings = new (string Short, string Name, string? Value, string Color)[]
+    {
+        ("IMDb", "IMDb", film.Imdb?.ToString("0.0"), "corn"), ("КП", "Кинопоиск", film.Kp?.ToString("0.0"), "coral"),
+        ("RT", "Rotten Tomatoes", film.Rt is int rt ? $"{rt}%" : null, "ketchup"),
+        ("MC", "Metacritic", film.Metacritic?.ToString(), "sky"), ("TMDB", "TMDB", film.Tmdb?.ToString("0.0"), "soda")
+    };
+}
+<!doctype html>
+<html lang="ru">
+<head>
+  <partial name="_Head" model="@("КиноМэтч — " + film.Title)" />
+  <link rel="stylesheet" href="/css/movie.css" asp-append-version="true">
+</head>
+<body>
+<div class="wrap">
+  <partial name="_CatalogNav" model="@("movie")" />
+  <p class="crumbs"><a href="/catalog">Каталог</a> → @film.Title</p>
+  <header class="hero">
+    @if (backdrop is not null) { <div class="bg"><img src="@backdrop" alt=""></div> }
+    else { <div class="bg" style="background:var(--@film.Color)"></div> }
+    @if (film.Poster is { } poster) { <img class="poster" src="@poster" alt="Постер «@film.Title»"> }
+    else { <div class="poster hero-ph" style="background:var(--@film.Color)">@film.Title</div> }
+    <div class="info">
+      <h1>@film.Title</h1>
+      @if (film.OriginalTitle is { } original) { <p class="orig">@original</p> }
+      <div class="meta"><span>@film.Year</span> ·
+        @if (film.DurationMin is int duration) { <span>@duration мин</span><text> · </text> }
+        <span class="age">@(film.AgeRating)+</span>
+        <div class="genres">@foreach (var genre in film.Genres) { <span>@genre</span> }</div>
+      </div>
+      @if (film.Logline is { } logline) { <p class="logline">@logline</p> }
+      <div class="rates">
+      @foreach (var rate in ratings.Where(r => r.Value != null))
+      {
+        <div class="rate"><i style="background:var(--@rate.Color)">@rate.Short</i><div><b>@rate.Value</b><small>@rate.Name</small></div></div>
+      }
+      </div>
+      <div class="acts">
+        <button class="act want" id="want" type="button" aria-pressed="@(Model.Status.Saved ? "true" : "false")">@(Model.Status.Saved ? "♥" : "♡") Хочу посмотреть</button>
+        <a class="act play" href="/create?from=catalog&amp;picks=@film.Id">🍿 Сыграть с этим фильмом</a>
+      </div>
+    </div>
+  </header>
+  <div class="body">
+    <main>
+      @if (film.Synopsis is not null || crew.Any())
+      {
+        <section>
+          <h2>О фильме</h2>
+          @if (film.Synopsis is { } synopsis) { <p class="syn">@synopsis</p> }
+          <div class="crew">
+            @foreach (var person in crew)
+            {
+              var initials = string.Concat(person.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => part[0]));
+              <div class="person"><i style="--c:var(--corn)">@initials</i><div><b>@person.Name</b><small>@person.Role</small></div></div>
+            }
+          </div>
+        </section>
+      }
+      @if (film.Stills.Length > 0)
+      {
+        <section>
+          <h2>Кадры</h2>
+          <div class="stills count-@film.Stills.Length">
+            @foreach (var still in film.Stills)
+            {
+              <a href="@still" target="_blank" rel="noopener"><img src="@still" alt="Кадр из фильма «@film.Title»" loading="lazy"></a>
+            }
+          </div>
+        </section>
+      }
+      @if (film.Reviews.Length > 0)
+      {
+        <section><h2>Что пишут зрители</h2><div class="reviews">
+          @foreach (var review in film.Reviews)
+          {
+            <article class="rev"><p>«@review.Excerpt»</p><footer><span>@review.Source</span>
+              @if (Uri.TryCreate(review.Url, UriKind.Absolute, out var url) && url.Scheme is "http" or "https")
+              { <a href="@url" target="_blank" rel="noopener">Читать полностью →</a> }
+            </footer></article>
+          }
+        </div></section>
+      }
+    </main>
+    <aside>
+      <div class="score">
+        <label class="watched"><input type="checkbox" id="seen" checked="@Model.Status.Watched"> Я смотрел этот фильм</label>
+        <h2>Моя оценка</h2>
+        <div class="ten" id="ten">
+          @for (int value = 1; value <= 10; value++)
+          { <button type="button" data-value="@value" aria-label="Оценка @value">@value</button> }
+        </div>
+        <p id="sp">Оценка сохранится в разделе «Смотрел»</p>
+      </div>
+      <div class="kino">
+        <h2>В играх КиноМэтча</h2>
+        @if (stats.Rated > 0)
+        {
+          <div class="big"><b>@(percent)%</b><span>игроков свайпнули вправо</span></div>
+          <div class="bar2"><i style="width:@(percent)%"></i></div>
+        }
+        else { <p>Пока нет оценок игроков</p> }
+        <div class="kstats"><div><b>@stats.Supers</b><small>суперлайков</small></div><div><b>@stats.Wins</b><small>побед</small></div>
+          <div><b>@(stats.Rated == 0 ? "—" : $"{stats.Seconds:0.#} с")</b><small>думают в среднем</small></div><div><b>@stats.Finals</b><small>выходов в финал</small></div></div>
+      </div>
+      @if (Model.Similar.Count > 0)
+      {
+        <div><h2 style="font-size:18px">Похожие</h2><div class="similar">
+          @foreach (var similar in Model.Similar)
+          {
+            <a href="/movie/@similar.Id">
+              @if (similar.Poster is { } image) { <img src="@image" alt=""> }
+              else { <div class="ph" style="--bg:var(--@similar.Color)">@similar.Title</div> }
+              @similar.Title
+            </a>
+          }
+        </div></div>
+      }
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<form id="action-token" method="post" hidden>@Html.AntiForgeryToken()</form>
+<script>window.KM = @Json.Serialize(new { id = film.Id, status = Model.Status, signedIn = Model.SignedIn });</script>
+<script src="/js/catalog-actions.js" asp-append-version="true"></script>
+<script src="/js/movie.js" asp-append-version="true"></script>
+</body>
+</html>

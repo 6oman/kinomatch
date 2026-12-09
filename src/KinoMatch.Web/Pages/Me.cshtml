@@ -1,31 +1,125 @@
 @page "/me"
 @model MeModel
+@using System.Globalization
+@{
+    var me = Model.Me;
+    var taste = Model.Taste;
+    var culture = CultureInfo.GetCultureInfo("ru-RU");
+}
 <!doctype html>
 <html lang="ru">
 <head>
-<partial name="_Head" model="@("КиноМэтч — кабинет")" />
-<link rel="stylesheet" href="/css/stub.css" asp-append-version="true">
+  <partial name="_Head" model="@("КиноМэтч — личный кабинет")" />
+  <link rel="stylesheet" href="/css/me.css" asp-append-version="true">
 </head>
 <body>
-<main class="stub">
-  <div class="top"><a class="logo" href="/"><i></i>КиноМэтч</a>
-    <form method="post" asp-page="/Auth" asp-page-handler="Logout"><button class="ghost" id="logout">Выйти</button></form></div>
-  <div class="hello"><div class="av" style="background:var(--@(Model.Me?.AvatarColor ?? "soda"))"><img src="/avatars/@(Model.AvatarCode).svg" alt=""></div>
-    <div><h1>Привет, @Model.Me?.Nickname</h1><p class="sub">@Model.Me?.Email · @(User.IsInRole("Admin") ? "администратор" : "участник")</p></div></div>
-  <section class="card"><h2>Мои вечера <small>@Model.Nights.Count</small></h2>
-    @if (Model.Nights.Count == 0) { <p class="sub">Пока ни одной игры. <a href="/create">Создай комнату</a> или зайди по коду друга.</p> }
-    else
-    {
-      <ul class="nights">
-      @foreach (var n in Model.Nights)
-      {
-        <li><span class="code">@n.Code</span><span>@n.Nick</span><small>@n.JoinedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small></li>
-      }
-      </ul>
-    }
-  </section>
-  <p class="sub">Полный кабинет — «Мой вкус», списки, близнецы — появится на следующем этапе.</p>
-  @if (User.IsInRole("Admin")) { <a class="btn-main" href="/admin">Админка</a> }
-</main>
+<div class="wrap">
+  <partial name="_CatalogNav" model="@("me")" />
+  <div class="layout">
+    <aside class="side">
+      <div class="card prof">
+        <div class="av" style="background:var(--@me.AvatarColor)"><img src="/avatars/@(Model.Avatar.Code).svg" alt=""></div>
+        <h1>@me.Nickname</h1><small>с нами с @me.CreatedAt.ToString("MMMM yyyy", culture)</small>
+        <span class="lock">🔒 @Model.Avatar.Name закреплён за тобой</span>
+        <div class="sum"><div><b>@Model.Nights.Count</b><span>вечеров</span></div><div><b>@taste.Rated</b><span>свайпов</span></div><div><b data-want-count>@Model.Want.Count</b><span>хочу</span></div></div>
+      </div>
+      <div class="card menu" role="navigation" aria-label="Разделы кабинета">
+        <a href="#taste" class="on">Мой вкус</a><a href="#nights">Мои вечера <span>@Model.Nights.Count</span></a>
+        <a href="#want">Хочу посмотреть <span data-want-count>@Model.Want.Count</span></a>
+        <a href="#seen">Смотрел <span>@Model.Seen.Count</span></a><a href="#missed">Так и не посмотрел <span>@Model.Missed.Length</span></a>
+      </div>
+      <form class="logout" method="post" asp-page="/Auth" asp-page-handler="Logout"><button id="logout" class="out">Выйти</button></form>
+    </aside>
+    <main>
+      <section id="taste">
+        <h2>Мой вкус <small>по @taste.Rated @Ru.Plural(taste.Rated, "свайпу", "свайпам", "свайпам")</small></h2>
+        @if (taste.Rated == 0)
+        {
+          <div class="empty">Сыграй первый вечер, чтобы увидеть статистику вкуса. <a href="/create">Создать комнату →</a></div>
+        }
+        else
+        {
+          <div class="taste">
+            <div class="card radar">
+              <svg id="taste-radar" viewBox="0 0 260 240" role="img" aria-label="Популярность жанров по твоим свайпам"></svg>
+              <div id="taste-bars"></div>
+            </div>
+            <div class="facts">
+              <div class="fact hot"><span>Лайкаешь</span><b>@(Math.Round(100d * taste.Likes / taste.Rated))%</b><small>@taste.Likes из @taste.Rated оценённых фильмов</small></div>
+              @if (taste.Decade is int decade) { <div class="fact"><span>Любимое время</span><b>@(decade)-е</b></div> }
+              @if (taste.Rating is double score) { <div class="fact"><span>Средняя оценка лайкнутого</span><b>★ @score.ToString("0.0", culture)</b></div> }
+            </div>
+          </div>
+        }
+      </section>
+      <section id="nights">
+        <h2>Мои вечера</h2>
+        @if (Model.Nights.Count == 0) { <div class="empty">Твои игры появятся здесь.</div> }
+        <div class="nights">
+          @foreach (var night in Model.Nights)
+          {
+            var title = night.Title ?? (night.Status == "Finished" ? "Вечер без победителя" : $"Комната {night.Code}");
+            var url = $"/room/{night.Code}?night={night.Id}";
+            <article class="night">
+              @if (night.Poster is { } poster) { <img src="@poster" alt=""> }
+              else { <div class="ph" style="--bg:var(--@night.Color)">@night.Code</div> }
+              <div><h3><a href="@url">@title</a></h3>
+                <p>@night.JoinedAt.ToString("d MMMM", culture) · комната @night.Code · @night.Rated @Ru.Plural(night.Rated, "оценка", "оценки", "оценок")</p>
+                @if (night.Role is { } role) { <div class="tags"><span class="tag r">@NightRoles.Get(role).Name</span></div> }
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+      <section id="want">
+        <h2>Хочу посмотреть <small data-want-count>@Model.Want.Count</small></h2>
+        <p class="lead">Фильмы со звездой из игр и сердечки из каталога</p>
+        <div class="empty" id="want-empty" hidden="@(Model.Want.Count > 0)">Список пока пуст. <a href="/catalog">Открыть каталог →</a></div>
+        <div class="shelf">
+          @foreach (var film in Model.Want)
+          {
+            <article class="mv" data-movie="@film.Id">
+              <a href="/movie/@film.Id" class="pp" aria-label="@film.Title">
+                @if (film.Poster is { } image) { <img src="@image" alt="" loading="lazy"> }
+                else { <div class="ph" style="--bg:var(--@film.Color)">@film.Title</div> }
+                @if (film.Star) { <span class="badge">★ из игры</span> }
+              </a>
+              <button class="rm" type="button" aria-label="Убрать «@film.Title»">×</button>
+              <b><a href="/movie/@film.Id">@film.Title</a></b><small>@film.Year @(film.Rating > 0 ? $"· ★ {film.Rating:0.0}" : "")</small>
+            </article>
+          }
+        </div>
+      </section>
+      <section id="seen">
+        <h2>Смотрел <small>@Model.Seen.Count</small></h2>
+        @if (Model.Seen.Count == 0) { <div class="empty">Отмечай просмотренное на странице фильма.</div> }
+        <div class="shelf">
+          @foreach (var film in Model.Seen)
+          {
+            <a class="mv" href="/movie/@film.Id"><div class="pp">
+              @if (film.Poster is { } image) { <img src="@image" alt="" loading="lazy"> }
+              else { <div class="ph" style="--bg:var(--@film.Color)">@film.Title</div> }
+              @if (film.Score is int value) { <span class="score">@value</span> }
+              </div><b>@film.Title</b><small>смотрел @film.AddedAt.ToString("d MMMM", culture)</small></a>
+          }
+        </div>
+      </section>
+      <section id="missed">
+        <h2>Хотел, но так и не посмотрел <small>@Model.Missed.Length</small></h2>
+        @if (Model.Missed.Length > 0)
+        {
+          <p class="lead">Ты лайкал эти фильмы, но они ни разу не победили в твоих играх.</p>
+          <div class="empty"><a href="/catalog?edit=1&amp;picks=@string.Join(",", Model.Missed)">Собрать колоду из них →</a></div>
+        }
+        else { <div class="empty">Здесь появятся твои фавориты, которые не выиграли в играх.</div> }
+      </section>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<form id="action-token" method="post" hidden>@Html.AntiForgeryToken()</form>
+<script>window.KMTaste = @Json.Serialize(taste.Genres);</script>
+<script src="/js/catalog-actions.js" asp-append-version="true"></script>
+<script src="/js/me.js" asp-append-version="true"></script>
 </body>
 </html>

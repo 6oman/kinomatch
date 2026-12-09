@@ -38,6 +38,7 @@ public sealed class SwipeService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
             return new(false, await StateAsync(conn, tx, room!, player, issue: false), "Суперлайки закончились");
 
         var saved = await swipes.SaveAsync(conn, tx, roomId, player, movie, decision, Math.Clamp(ms, 0, room!.SecondsTotal * 1000));
+        if (saved && decision == "Super") await WatchlistRepo.AddSuperAsync(conn, tx, player, movie);
         var state = await StateAsync(conn, tx, room, player, issue: true);
         var log = saved ? await swipes.GetAsync(conn, tx, roomId) : [];
         var kindred = saved && (decision is "Like" or "Super") && log.Any(d => d.PlayerId != player && d.MovieId == movie && d.Positive);

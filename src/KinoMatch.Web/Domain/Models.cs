@@ -6,9 +6,9 @@ public record Genre(int Id, string Name);
 
 /// <summary>Короткая карточка фильма для выбора колоды (create) и превью.</summary>
 public record MovieLite(int Id, string Title, int Year, int? DurationMin, int AgeRating,
-    decimal? Imdb, decimal? Kp, string Color, string? Poster, int[] GenreIds)
+    decimal? Imdb, decimal? Kp, string Color, string? Poster, int[] GenreIds, decimal? Tmdb = null)
 {
-    public decimal Rating => Math.Max(Imdb ?? 0, Kp ?? 0);
+    public decimal Rating => Math.Max(Tmdb ?? 0, Math.Max(Imdb ?? 0, Kp ?? 0));
 }
 
 public record Collection(int Id, string Name, string Color, int Count, List<MovieLite> Fan);
@@ -30,4 +30,4 @@ public record Room(int Id, string Code, Guid HostToken, string Status, string Mo
 public record Participant(int Id, int RoomId, int? UserId, Guid? GuestToken, string Nickname,
     int AvatarId, string AvatarCode, string Color, DateTime JoinedAt);
 
-public record User(int Id, string Email, string PasswordHash, string Nickname, int? AvatarId, string AvatarColor);
+public record User(int Id, string Email, string PasswordHash, string Nickname, int? AvatarId, string AvatarColor, DateTime CreatedAt = default);
