@@ -195,7 +195,7 @@ public sealed class RoomRepo(Db db)
         return await cmd.ExecuteNonQueryAsync() == 1;
     }
 
-    /// <summary>Добавляет тапы хомяка участнику; возвращает (его тапы, всего в комнате).</summary>
+    /// <summary>Добавляет тапы Хрумки участнику; возвращает (его тапы, всего в комнате).</summary>
     public async Task<(int Mine, int Total)> AddTapsAsync(int roomId, int participantId, int taps)
     {
         await using var conn = await db.OpenAsync();

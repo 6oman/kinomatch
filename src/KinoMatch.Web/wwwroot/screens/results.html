@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>КиноМэтч — итоги вечера</title>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/tokens.css?v=20261210b">
+<link rel="stylesheet" href="/css/tokens.css?v=20261210d">
 
-<link rel="stylesheet" href="/css/results.css?v=20261210b">
+<link rel="stylesheet" href="/css/results.css?v=20261210d">
 </head>
 <body>
 <div class="story" id="story">
@@ -35,8 +35,11 @@
   </section>
 
   <section class="slide s6">
-    <div class="kick">Как ты играл</div><div class="card row" id="tempo"></div><div class="card"><div class="muted" style="margin-bottom:4px">Жанры: ты и компания</div><div id="genre-note"></div><svg id="radar" viewBox="0 0 300 250" role="img" aria-label="Жанровый радар" style="width:100%;height:auto"></svg>
-      <div class="muted" id="radar-key" style="display:flex;gap:16px;font-size:13px"><span>■ <span style="color:var(--ketchup)">ты</span></span><span>□ компания</span></div></div>
+    <div class="kick">Как ты играл</div><div class="card row" id="tempo"></div>
+    <div class="card"><div class="muted" style="margin-bottom:4px">Жанры: ты и компания</div><div id="genre-note"></div>
+      <svg id="radar" viewBox="0 0 360 250" role="img" aria-label="Жанровый радар: доля лайков по жанрам у тебя и у компании" style="width:100%;height:auto"></svg>
+      <div id="radar-key"><span><i class="sw-you"></i>ты</span><span><i class="sw-crowd"></i>компания</span></div>
+      <p id="genre-takeaway"></p></div>
   </section>
 
   <section class="slide s7">
@@ -47,7 +50,7 @@
   <div class="nav"><button type="button" aria-label="Назад" id="prev"></button><button type="button" aria-label="Дальше" id="next"></button></div>
 </div>
 
-<script src="/js/final-ui.js?v=20261210b"></script>
-<script src="/js/results.js?v=20261210b"></script>
+<script src="/js/final-ui.js?v=20261210d"></script>
+<script src="/js/results.js?v=20261210d"></script>
 </body>
 </html>

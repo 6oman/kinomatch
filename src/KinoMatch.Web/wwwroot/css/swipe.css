@@ -6,7 +6,10 @@ body{overflow:hidden;touch-action:none}
 .timer{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;background:var(--ink);color:var(--paper);border-radius:var(--r-pill);padding:5px 12px}
 .bar{height:10px;margin-top:10px;border:2px solid var(--line);border-radius:var(--r-pill);background:var(--paper);overflow:hidden}
 .bar i{display:block;height:100%;width:62%;border-right:2px solid var(--line);background:repeating-linear-gradient(-45deg,var(--ketchup) 0 7px,var(--paper) 7px 14px)}
-.pace{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:13px;color:var(--ink-soft)} .pace b{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.pace{display:flex;align-items:center;gap:7px;margin-top:8px;min-height:18px;font-size:13px;font-weight:600;color:var(--ink-soft)}
+.pace b{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--line);background:var(--paper);transition:background .3s}
+.pace[hidden]{display:none} .pace[data-tone=""] b,.pace:not([data-tone]) b{visibility:hidden}
+.pace[data-tone=slow] b{background:var(--ketchup)} .pace[data-tone=ok] b{background:var(--ok)} .pace[data-tone=fast] b{background:var(--corn)}
 
 .stack{position:relative;flex:1;min-height:0;margin:16px 4px 18px}
 .ghost{position:absolute;inset:10px 6px -8px;border:2px solid var(--line);border-radius:var(--r-card);transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}

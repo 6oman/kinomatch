@@ -16,7 +16,7 @@
   const escape = parent.kmEsc;
   const safeLink = (url) => /^https?:\/\//i.test(url || '') ? escape(url) : '';
   const clock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  let state, endsAt, total, since, frameIndex, frames = [], drag, skipClick = -Infinity, pending, busy, lastToast = -Infinity, interrupted = false;
+  let state, endsAt, total, since, frameIndex, frames = [], drag, skipClick = -Infinity, pending, busy, lastToast = -Infinity, interrupted = false, paceSecond, paceHold = 0;
   let muted = localStorage.getItem('km-muted') === '1', audio;
   const sound = $('#sound');
   function soundLabel() {
@@ -126,7 +126,14 @@
     void card.offsetWidth;
     card.classList.add('enter');
   }
+  // Темп: сколько фильмов игрок «должен» был оценить к этой секунде при равномерном темпе.
+  function paceOf(elapsed, roundTotal, deck, rated) {
+    if (!(elapsed >= 10) || !roundTotal || !deck) return ['', ''];
+    const ratio = rated / (elapsed / roundTotal * deck);
+    return ratio < .8 ? ['slow', 'Отстаём — лучше ускориться'] : ratio > 1.2 ? ['fast', 'Опережаем события'] : ['ok', 'Отличный темп!'];
+  }
   function tick() {
+    $('.pace').hidden = !endsAt;
     if (!endsAt) return;
     const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
     const progress = Math.max(0, Math.min(100, 100 * (1 - remaining / total)));
@@ -136,9 +143,14 @@
     $('.bar').setAttribute('aria-valuenow', Math.round(progress));
     const left = state ? Math.max(0, state.deckSize - state.rated) : 0;
     $('.count').innerHTML = state ? `${state.rated} <span>из ${state.deckSize}</span>` : '';
-    const pace = !remaining ? 'Раунд завершён' : interrupted ? 'Переподключаемся…' :
-      !left ? 'Все фильмы оценены' : `${left} ${parent.kmWord(left, 'фильм', 'фильма', 'фильмов')} за ${remaining} с`;
-    $('.pace span').textContent = pace;
+    const second = Math.floor(Date.now() / 1000);
+    if (second !== paceSecond && Date.now() > paceHold) {
+      paceSecond = second;
+      const [tone, text] = !remaining ? ['', 'Раунд завершён'] : interrupted ? ['', 'Переподключаемся…'] :
+        !left && state ? ['', 'Все фильмы оценены'] : paceOf(total - remaining, total, state?.deckSize, state?.rated);
+      $('.pace').dataset.tone = tone;
+      $('.pace span').textContent = text;
+    }
     if (!remaining) {
       toggle(false);
       screen.classList.add('waiting');
@@ -161,7 +173,7 @@
       interrupted = false;
       if (result.state) draw(result.state);
       else paint(0, 0);
-      if (!result.ok && result.error) $('.pace span').textContent = result.error;
+      if (!result.ok && result.error) { $('.pace').dataset.tone = ''; $('.pace span').textContent = result.error; paceHold = Date.now() + 2500; }
     } catch {
       interrupted = true;
       paint(0, 0);

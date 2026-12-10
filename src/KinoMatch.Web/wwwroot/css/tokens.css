@@ -17,4 +17,12 @@ body{background:var(--butter);color:var(--ink);font-family:var(--text);-webkit-f
 .screen{max-width:440px;margin:0 auto;min-height:100dvh;padding:16px 16px 20px;display:flex;flex-direction:column}
 .room{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--ink-soft)}
 .code{font:800 15px var(--display);color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:10px;padding:3px 10px;letter-spacing:1px}
+/* Хрумки — маскот мини-игры: подпрыгивает, моргает, сплющивается от тапа */
+.ham .hop,.ham .sq,.ham .lids{transform-box:view-box}
+.ham .hop{transform-origin:110px 152px;animation:hr-hop 1.2s ease-in-out infinite}
+.ham .sq{transform-origin:110px 152px;transition:transform .12s cubic-bezier(.3,1.7,.5,1)}
+.up .ham .sq{transform:scale(1.12,.84)}
+.ham .lids{transform-origin:110px 104px;transform:scaleY(0);animation:hr-blink 3.7s infinite}
+@keyframes hr-hop{0%,50%,100%{transform:none}20%{transform:translateY(-7px) rotate(-3deg)}70%{transform:translateY(-4px) rotate(3deg)}}
+@keyframes hr-blink{0%,93%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

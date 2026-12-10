@@ -10,22 +10,19 @@
     [...$('#segs').children].forEach((seg, i) => seg.classList.toggle('on', i <= index));
     $('#next').hidden = index === shown.length - 1;
     $('#prev').hidden = index === 0;
-    $('.nav').classList.toggle('last', index === shown.length - 1);
+    $('#story').classList.toggle('last', index === shown.length - 1);
+    $('#story').classList.toggle('first', index === 0);
     shown[index].scrollTop = 0;
   }
   function step(delta) {
-    index = Math.max(0, Math.min(shown.length - 1, index + delta));
+    const next = Math.max(0, Math.min(shown.length - 1, index + delta));
+    if (next === index) return;
+    index = next;
     show();
   }
   $('#next').onclick = () => step(1);
   $('#prev').onclick = () => step(-1);
-  document.onkeydown = (event) => {
-    if (event.key === 'ArrowLeft') step(-1);
-    if (event.key === 'ArrowRight') step(1);
-  };
-  $('.nav').addEventListener('wheel', (event) => {
-    shown[index].scrollTop += event.deltaY;
-  }, { passive: true });
+  ui.edgeNav($('#story'), .35, step);
   let touchStart;
   document.addEventListener('touchstart', (event) => { touchStart = event.changedTouches[0]; }, { passive: true });
   document.addEventListener('touchend', (event) => {
@@ -115,26 +112,56 @@
   }
 
   function tempo(result) {
-    $('#tempo').innerHTML = `<div><div class="muted">Твой темп</div><div class="big">${result.rated ? ui.format(result.secondsPerCard) + ' с' : '—'}</div><div class="muted">${result.rated ? 'на карточку' : 'оценок пока нет'}</div></div>
-      ${result.rated ? `<span class="chip" style="margin-left:auto;background:var(--corn)">${result.secondsPerCard < 3 ? 'Молния' : 'Вдумчивый'}</span>` : ''}`;
-    const list = result.radar;
-    if (!result.hasLikes || list.length < 3) {
-      $('#genre-note').textContent = 'Для жанрового радара пока мало данных.';
-      $('#radar').style.display = $('#radar-key').style.display = 'none';
+    const own = result.secondsPerCard, crowd = result.companySecondsPerCard;
+    const diff = crowd > 0 ? own / crowd - 1 : null;
+    const times = diff == null ? 1 : Math.max(own, crowd) / Math.max(.1, Math.min(own, crowd));
+    const versus = diff == null ? '' : Math.abs(diff) < .1 ? 'В ритме компании' : `${diff < 0 ? 'Быстрее' : 'Медленнее'} компании ` +
+      (times >= 2 ? `в ${ui.format(Math.round(times * 10) / 10)} раза` : `на ${Math.round(Math.abs(diff) * 100)}%`);
+    $('#tempo').innerHTML = result.rated
+      ? `<div><div class="muted">Твой темп</div><div class="big">${ui.format(own)} с</div>
+        <div class="muted">на решение · ${result.rated} ${parent.kmWord(result.rated, 'оценка', 'оценки', 'оценок')}</div>
+        ${versus ? `<div class="versus">${versus}</div>` : ''}</div>
+        <span class="chip" style="margin-left:auto;background:var(--corn)">${own < 3 ? 'Молния' : 'Вдумчивый'}</span>`
+      : '<div><div class="muted">Твой темп</div><b class="none">Ты не успел ничего оценить</b></div>';
+    const list = result.radar || [];
+    const key = $('#radar-key'), chart = $('#radar');
+    $('#genre-note').textContent = '';
+    if (!list.length) {
+      $('#genre-note').textContent = 'Для сравнения жанров пока мало оценок.';
+      chart.style.display = key.style.display = 'none';
       return;
     }
-    const point = (r, index) => {
-      const angle = -Math.PI / 2 + index * 2 * Math.PI / list.length;
-      return [150 + 80 * r * Math.cos(angle), 128 + 80 * r * Math.sin(angle)];
-    };
-    const polygon = (values) => values.map((value, i) => point(value, i).join(',')).join(' ');
-    const rings = [.33, .66, 1].map((r) => `<polygon points="${polygon(list.map(() => r))}" fill="none" stroke="#D9CBA8" stroke-width="1.5"/>`).join('');
-    $('#radar').innerHTML = rings + `<polygon points="${polygon(list.map((g) => g.company))}" fill="none" stroke="${css('--ink')}" stroke-width="2.5" stroke-dasharray="5 4"/>
-      <polygon points="${polygon(list.map((g) => g.own))}" fill="${css('--ketchup')}" fill-opacity=".25" stroke="${css('--ketchup')}" stroke-width="3"/>` +
-      list.map((genre, i) => {
-        const [x, y] = point(1.23, i);
-        return `<text x="${x}" y="${y}" font-family="Onest" font-size="12" font-weight="600" text-anchor="middle">${ui.esc(genre.name)}</text>`;
-      }).join('');
+    const pct = (value) => Math.round(value * 100) + '%';
+    if (list.length < 3) {
+      chart.style.display = 'none';
+      $('#genre-note').innerHTML = list.map((genre) => `<div class="gbar"><b>${ui.esc(genre.name)}</b>
+        <div class="gb you"><i style="width:${pct(genre.own)}"></i><span>ты · ${pct(genre.own)}</span></div>
+        <div class="gb crowd"><i style="width:${pct(genre.company)}"></i><span>компания · ${pct(genre.company)}</span></div></div>`).join('');
+    } else {
+      const point = (r, index) => {
+        const angle = -Math.PI / 2 + index * 2 * Math.PI / list.length;
+        return [180 + 78 * r * Math.cos(angle), 122 + 78 * r * Math.sin(angle)];
+      };
+      const polygon = (values) => values.map((value, i) => point(value, i).join(',')).join(' ');
+      const rings = [.5, 1].map((r) => `<polygon points="${polygon(list.map(() => r))}" fill="none" stroke="#D9CBA8" stroke-width="1.5"/>`).join('') +
+        list.map((_, i) => `<line x1="180" y1="122" x2="${point(1, i)[0]}" y2="${point(1, i)[1]}" stroke="#E6DABB" stroke-width="1"/>`).join('');
+      chart.style.display = '';
+      chart.innerHTML = rings +
+        `<polygon points="${polygon(list.map((g) => g.company))}" fill="none" stroke="${css('--corn')}" stroke-width="3" stroke-dasharray="7 5" stroke-linejoin="round"/>
+        <polygon points="${polygon(list.map((g) => g.own))}" fill="${css('--ketchup')}" fill-opacity=".3" stroke="${css('--ketchup')}" stroke-width="3" stroke-linejoin="round"/>` +
+        list.map((g, i) => !g.ownCount ? '' : `<circle cx="${point(g.own, i)[0]}" cy="${point(g.own, i)[1]}" r="4" fill="${css('--ketchup')}" stroke="${css('--paper')}" stroke-width="1.5"/>`).join('') +
+        list.map((genre, i) => {
+          const [x, y] = point(1.16, i), anchor = Math.abs(x - 180) < 8 ? 'middle' : x < 180 ? 'end' : 'start';
+          return `<text x="${x}" y="${y + 4}" font-family="Onest" font-size="13" font-weight="600" fill="${css('--ink')}" text-anchor="${anchor}">${ui.esc(genre.name)}</text>`;
+        }).join('');
+    }
+    key.style.display = '';
+    // Вывод одной фразой: самая большая разница в пользу игрока, иначе в пользу компании.
+    const both = list.filter((g) => g.ownCount && g.companyCount).map((g) => ({ name: g.name.toLowerCase(), d: g.own - g.company }));
+    const top = [...both].sort((a, b) => b.d - a.d), up = top[0], down = top[top.length - 1];
+    $('#genre-takeaway').textContent = !both.length ? 'Ты и компания оценивали разные жанры.' :
+      up.d >= .15 ? `Тебе ${up.name} заходит сильнее, чем компании.` :
+      down.d <= -.15 ? `Компании ${down.name} заходит сильнее, чем тебе.` : 'Ваши вкусы по жанрам почти совпадают.';
   }
 
   function render(data) {

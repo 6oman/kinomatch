@@ -14,8 +14,12 @@ body{overflow:hidden}
 .big{font:800 44px/1 var(--display);font-variant-numeric:tabular-nums}
 .muted{color:var(--ink-soft);font-size:15px;line-height:1.4}
 .chip{display:inline-block;font-size:13px;font-weight:600;border:2px solid var(--line);border-radius:10px;padding:2px 9px;margin:6px 6px 0 0;background:var(--corn)}
-.nav{position:absolute;inset:0;display:grid;grid-template-columns:1fr 2fr;z-index:4}
-.nav button{background:none;border:0;cursor:pointer}
+.nav{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* листание тапом по краям (js edgeNav); подсказка-шеврон только для мыши */
+.story::before,.story::after{content:"";position:absolute;z-index:7;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;background:var(--paper) no-repeat center/18px;border:2px solid var(--line);opacity:0;transition:opacity .2s;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2326221D' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")}
+.story::before{left:8px}.story::after{right:8px;transform:scaleX(-1)}
+@media (hover:hover) and (pointer:fine){.story[data-hint=l]:not(.first)::before,.story[data-hint=r]:not(.last)::after{opacity:.85}.story[data-hint=l]:not(.first),.story[data-hint=r]:not(.last){cursor:pointer}}
 .cta{position:relative;z-index:6}
 
 /* 1 — победитель */
@@ -53,6 +57,20 @@ body{overflow:hidden}
 .film b{font:800 17px var(--display)}
 /* 6 */
 .s6{background:var(--butter)}
+.s6 .versus{margin-top:6px;font-weight:600;font-size:15px}
+.s6 .none{display:block;margin-top:6px;font:800 20px/1.2 var(--display)}
+#radar-key{display:flex;gap:18px;font-size:14px;font-weight:600;color:var(--ink)}
+#radar-key span{display:flex;align-items:center;gap:7px}
+.sw-you{width:16px;height:16px;border-radius:3px;background:rgba(232,65,44,.3);border:3px solid var(--ketchup)}
+.sw-crowd{width:26px;border-top:3px dashed var(--corn)}
+#genre-takeaway{margin-top:10px;font-weight:600;font-size:15px;line-height:1.35}
+#genre-takeaway:empty{display:none}
+.gbar{margin:10px 0}.gbar b{display:block;font-size:15px;margin-bottom:4px}
+.gb{position:relative;height:24px;margin-top:4px;border:2px solid var(--line);border-radius:8px;background:var(--paper);overflow:hidden}
+.gb i{position:absolute;inset:0 auto 0 0;display:block}
+.gb.you i{background:rgba(232,65,44,.3);border-right:3px solid var(--ketchup)}
+.gb.crowd i{background:repeating-linear-gradient(90deg,var(--corn) 0 7px,transparent 7px 12px)}
+.gb span{position:relative;padding-left:8px;font-size:13px;font-weight:600;line-height:20px}
 /* 7 */
 .s7{background:var(--paper)}
 .btn-ghost{width:100%;height:56px;border:2px solid var(--line);border-radius:var(--r-pill);background:var(--paper);font:600 17px var(--text);cursor:pointer}
@@ -69,8 +87,6 @@ body{overflow:hidden}
 .story .slide{overflow-y:auto}
 .story .poster-fallback{display:grid;place-items:center;height:100%;text-align:center;font:800 20px var(--display);padding:14px}
 .story .movie-link{align-self:center;font-weight:800;text-decoration:underline;color:var(--ink);z-index:4}
-.story .nav.last button{height:48px;align-self:start}
-.story .nav [hidden]{display:none}
 .story #profile-avatar{justify-content:center;margin:10px 0}
 .story #profile-avatar .av{width:120px;height:120px}
 .story .cta a{text-decoration:none;text-align:center}.story .cta a:not([hidden]){display:grid;place-items:center}

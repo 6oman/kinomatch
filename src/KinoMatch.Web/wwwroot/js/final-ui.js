@@ -10,6 +10,31 @@
     avatar(player) {
       return player ? `<div class="av" title="${esc(player.nick)}" style="background:${color(player.color)}"><img src="/avatars/${esc(player.avatar)}.svg" alt="${esc(player.nick)}"></div>` : '';
     },
+    // Тап/клик по краю зоны (share — доля ширины) листает как в сторис; стрелки ←/→ тоже.
+    // Не срабатывает на кнопках/ссылках и после свайпа или прокрутки (сдвиг больше 10 px).
+    edgeNav(zone, share, step) {
+      const interactive = 'a,button,input,select,textarea,label,summary,[role=button],[role=tab],.no-edge';
+      let down;
+      const side = (event) => {
+        const box = zone.getBoundingClientRect(), x = (event.clientX - box.left) / box.width;
+        return x < share ? -1 : x > 1 - share ? 1 : 0;
+      };
+      zone.addEventListener('pointerdown', (event) => { down = [event.clientX, event.clientY, event.target.closest(interactive)]; });
+      zone.addEventListener('click', (event) => {
+        if (!down || down[2] || event.target.closest(interactive) || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 10) return;
+        const delta = side(event);
+        if (delta) step(delta);
+      });
+      zone.addEventListener('mousemove', (event) => {
+        zone.dataset.hint = event.target.closest(interactive) ? '' : ({ '-1': 'l', 1: 'r' })[side(event)] || '';
+      });
+      zone.addEventListener('mouseleave', () => { zone.dataset.hint = ''; });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft') step(-1);
+        if (event.key === 'ArrowRight') step(1);
+      });
+      focus();
+    },
     clock(seconds) { return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'); },
     format(value) { return value.toLocaleString('ru-RU', { maximumFractionDigits: 1 }); },
     fanfare() {

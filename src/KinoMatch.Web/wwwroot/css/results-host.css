@@ -38,3 +38,8 @@
 @media (max-width:1100px),(max-height:600px){
   body{height:auto;overflow:auto}.wall{height:auto}.grid{grid-template-columns:1fr}.grid>.panel{height:70vh}
 }
+/* клик по краю визуализации листает вкладки (js edgeNav); шеврон — только для мыши */
+.stage::before,.stage::after{content:"";position:absolute;z-index:3;top:50%;width:40px;height:40px;margin-top:-20px;border-radius:50%;background:var(--paper) no-repeat center/20px;border:2px solid var(--line);opacity:0;transition:opacity .2s;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2326221D' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")}
+.stage::before{left:6px}.stage::after{right:6px;transform:scaleX(-1)}
+@media (hover:hover) and (pointer:fine){.stage[data-hint=l]::before,.stage[data-hint=r]::after{opacity:.85}.stage[data-hint=l],.stage[data-hint=r]{cursor:pointer}}

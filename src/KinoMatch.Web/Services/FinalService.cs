@@ -182,18 +182,21 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
             return new { player = other, pair.Percent, pair.Common, genres };
         }
 
-        var genres = deck.SelectMany(m => m.Genres).GroupBy(g => g).OrderByDescending(g => g.Count()).Take(6).Select(g => g.Key);
+        // Радар: до 6 жанров с наибольшим числом оценок в этой игре; «компания» — все игроки, кроме тебя.
+        var genres = scored.SelectMany(d => lookup.TryGetValue(d.MovieId, out var film) ? film.Genres : [])
+            .GroupBy(g => g).OrderByDescending(g => g.Count()).Take(6).Select(g => g.Key);
         var radar = genres.Select(genre =>
         {
             var ids = deck.Where(m => m.Genres.Contains(genre)).Select(m => m.Id).ToHashSet();
             var own = mine.Where(d => ids.Contains(d.MovieId)).ToArray();
-            var company = scored.Where(d => ids.Contains(d.MovieId)).ToArray();
+            var company = scored.Where(d => d.PlayerId != player && ids.Contains(d.MovieId)).ToArray();
             return new
             {
                 name = genre, own = (double)own.Count(d => d.Positive) / Math.Max(1, own.Length),
-                company = (double)company.Count(d => d.Positive) / Math.Max(1, company.Length)
+                company = (double)company.Count(d => d.Positive) / Math.Max(1, company.Length),
+                ownCount = own.Length, companyCount = company.Length
             };
-        });
+        }).ToArray();
         var lone = positive.FirstOrDefault(d => d.PlayerId == player && byMovie[d.MovieId].Count(v => v.Positive) == 1);
         var almost = deck.FirstOrDefault(m => m.Id != winner && byMovie[m.Id].Count(d => d.Positive) == people.Count - 1);
         var debate = deck.Select(m =>
@@ -214,6 +217,7 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
             opposite = people.Count > 2 && personal.Count(p => p.Common >= 3) > 1 ? Match(personal.Last(p => p.Common >= 3), false) : null,
             pairs, radar, hasLikes = positive.Length > 0, rated = mine.Length,
             secondsPerCard = mine.Select(d => (d.Milliseconds ?? 0) / 1000d).DefaultIfEmpty().Average(),
+            companySecondsPerCard = scored.Where(d => d.PlayerId != player).Select(d => (d.Milliseconds ?? 0) / 1000d).DefaultIfEmpty().Average(),
             lone = lone is null ? null : lookup.GetValueOrDefault(lone.MovieId), almost, debate,
             // Для итогов на ноутбуке: те же данные, что и у живого проектора (projector.js).
             live = player == null ? new

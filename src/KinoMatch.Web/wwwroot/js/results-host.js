@@ -4,6 +4,12 @@
   if (!parent.KMRound || !window.KMProjector) return;
   const $ = (id) => document.getElementById(id);
   let night;
+  // Края панели и стрелки ←/→ листают вкладки Связи/Компас/Куб по кругу; tab.click() выключает авто-смену.
+  ui.edgeNav(document.querySelector('.stage'), .2, (delta) => {
+    const tabs = [...document.querySelectorAll('.tabs button:not([hidden])')];
+    const at = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+    if (tabs.length > 1) tabs[(at + delta + tabs.length) % tabs.length].click();
+  });
   function render(data) {
     const result = data?.results;
     if (!result?.live || night === result.nightId) return;

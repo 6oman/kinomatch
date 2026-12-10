@@ -12,7 +12,7 @@ function render(){people.innerHTML='';
 render();
 const arena=$('arena'),stage=$('stage'),allEl=$('all'),mineEl=$('mine');
 let all=KM.tapsTotal,mine=KM.tapsMine,pending=0,upT;
-const mini='<svg viewBox="40 50 140 110"><ellipse cx="110" cy="112" rx="58" ry="46" fill="#F2B27A" stroke="#26221D" stroke-width="5"/><circle cx="70" cy="72" r="14" fill="#F2B27A" stroke="#26221D" stroke-width="5"/><circle cx="150" cy="72" r="14" fill="#F2B27A" stroke="#26221D" stroke-width="5"/><circle cx="92" cy="104" r="7" fill="#26221D"/><circle cx="128" cy="104" r="7" fill="#26221D"/><ellipse cx="110" cy="118" rx="6" ry="4" fill="#E86B6B"/></svg>';
+const mini='<svg viewBox="0 0 40 40"><g stroke="#26221D" stroke-width="2.5"><circle cx="14" cy="22" r="9" fill="#FFFDF7"/><circle cx="26" cy="22" r="9" fill="#FFF1C7"/><circle cx="20" cy="13" r="9" fill="#FFFDF7"/><circle cx="20" cy="27" r="6" fill="#FFC23A"/></g></svg>';
 const fmt=n=>n.toLocaleString('ru-RU'),show=()=>{allEl.textContent=fmt(all);mineEl.textContent=fmt(mine)};show();
 function spawn(){const f=document.createElement('div');f.className='fly';f.innerHTML=mini;
   f.style.left=(35+Math.random()*30)+'%';f.style.bottom='38%';f.style.setProperty('--dx',(Math.random()*120-60)+'px');
@@ -42,7 +42,7 @@ KMHub.connect(KM.code,{
   ParticipantJoined:p=>{const i=P.findIndex(x=>x.id===p.id);if(i<0){P.push(p);newId=p.id}else{P[i]={...P[i],...p};newId=null}render()},
   ParticipantLeft:id=>{const p=P.find(x=>x.id===id);if(p){p.online=false;newId=null;render()}},
   AvatarBumped:b=>{if(b.id===KM.me)bump(b);const p=P.find(x=>x.id===b.id);if(p){p.avatarId=b.avatarId;p.avatar=b.avatar;newId=null;render()}},
-  // свои тапы уже показаны; у чужих — вылетают хомяки, сколько натапали (до 6 за пачку)
+  // свои тапы уже показаны; у чужих — вылетают попкорнинки, сколько натапали (до 6 за пачку)
   HamsterTapped:e=>{KMRound.event('HamsterTapped',e);if(e.id===KM.me){mine=e.mine+pending;all=Math.max(all,e.total+pending)}
     else{all=e.total+pending;for(let i=0;i<Math.min(e.count,6);i++)setTimeout(spawn,i*40)}show()},
   SwipingStarted:e=>{KMRound.phase('Swiping');started(e)},

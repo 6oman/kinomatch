@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KinoMatch.Web.Pages.Room;
 
-/// <summary>Телефон игрока: лобби с хомяком (design/lobby.html). Свайпы — этап 4.</summary>
+/// <summary>Телефон игрока: лобби с Хрумки (design/lobby.html). Свайпы — этап 4.</summary>
 public class LobbyModel(RoomRepo rooms, GameService game) : PageModel
 {
     public string Code { get; private set; } = "";

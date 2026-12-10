@@ -11,7 +11,7 @@ let P = [], val = [], ax, deckName = '';
 // Итоги на ноутбуке (results-host.html) подключают этот же файл с data-final: смена вкладок раз в 8 с до первого клика.
 const FINAL = 'final' in document.body.dataset;
 let manual = false;
-let cur = 'graph', auto, deadline, duration, dirty = true, busy = false, snapshot;
+let sparse = false, cur = 'graph', auto, deadline, duration, dirty = true, busy = false, snapshot;
 const AXES=[{id:"pop",a:"Мейнстрим",b:"Нишевое",how:"популярности"},{id:"mood",a:"Лёгкое",b:"Тяжёлое",how:"настроению"},{id:"era",a:"Классика",b:"Новинки",how:"году выпуска"},
 {id:"len",a:"Короткое",b:"Длинное",how:"длительности"},{id:"real",a:"Жизненное",b:"Фантазия",how:"реалистичности"},{id:"geo",a:"Наше",b:"Зарубежное",how:"стране"}];
 const NAMES={"Мейнстрим|Лёгкое":"Попкорн","Нишевое|Лёгкое":"Чудаки","Мейнстрим|Тяжёлое":"Эпики","Нишевое|Тяжёлое":"Синефилы",
@@ -80,7 +80,7 @@ function drawGraph() {
     return { player, x: 450 + 365 * Math.cos(angle), y: 242 + 168 * Math.sin(angle), angle };
   });
   const point = new Map(positions.map((entry) => [entry.player.id, entry]));
-  const graph = snapshot.thermometer ? snapshot.graph.filter((pair) => point.get(pair.a)?.player.online && point.get(pair.b)?.player.online) : [];
+  const graph = snapshot.thermometer ? snapshot.graph.filter((pair) => (FINAL || (point.get(pair.a)?.player.online && point.get(pair.b)?.player.online))) : [];
   const top = graph[0];
   const best = top ? graph.filter((pair) => pair.percent === top.percent && pair.sharedSupers === top.sharedSupers && pair.sharedLikes === top.sharedLikes) : [];
   const featured = best.length <= 2 ? best : best.slice(0, 1);
@@ -104,11 +104,11 @@ function drawGraph() {
   }
   positions.forEach(({ player, x, y, angle }) => {
     const short = [...player.nick].length > 12 ? [...player.nick].slice(0, 12).join('') + '…' : player.nick;
-    svg += `<g opacity="${player.online ? 1 : .35}">`;
+    svg += `<g opacity="${FINAL || player.online ? 1 : .35}">`;
     if (strong.has(player.id)) svg += `<circle class="halo" cx="${x}" cy="${y}" r="${scale + 15}" fill="url(#gHalo)" opacity=".75"/>`;
     svg += `<circle cx="${x}" cy="${y}" r="${scale}" fill="${css('--' + player.color)}" stroke="${INK}" stroke-width="2.5"/>
       <image href="/avatars/${player.avatar}.svg" x="${x - scale + 2}" y="${y - scale + 2}" width="${(scale - 2) * 2}" height="${(scale - 2) * 2}"/>`;
-    if (players.length <= 12 || strong.has(player.id)) svg += `<text x="${x}" y="${y + (Math.sin(angle) < -.8 ? -scale - 15 : scale + 28)}" text-anchor="middle" font-family="Onest" font-weight="600" font-size="18" fill="${INK}" stroke="#FFFDF7" stroke-width="6" paint-order="stroke">${escape(short)}${player.online ? '' : ' · вышел'}</text>`;
+    if (players.length <= 12 || strong.has(player.id)) svg += `<text x="${x}" y="${y + (Math.sin(angle) < -.8 ? -scale - 15 : scale + 28)}" text-anchor="middle" font-family="Onest" font-weight="600" font-size="18" fill="${INK}" stroke="#FFFDF7" stroke-width="6" paint-order="stroke">${escape(short)}${FINAL || player.online ? '' : ' · вышел'}</text>`;
     svg += '</g>';
   });
   featured.forEach((pair) => {
@@ -133,6 +133,7 @@ function plaque() {
   const indices = [...P.keys()].sort((a, b) => distance(a) - distance(b));
   const near = P[indices[0]], far = P[indices.at(-1)];
   if (!near) return;
+  if (sparse) { $('plaque').innerHTML = '<div><div class="lab">Мало общих оценок — позиции приблизительные</div><div class="who">Чем больше лайков, тем точнее карта</div></div>'; return; }
   $('plaque').innerHTML = `<div class="duo">${av(near[1], near[2])}</div><div><div class="lab">Ближе всех к центру вкусов</div><div class="who">${near[0]}</div></div><div style="margin-left:auto;text-align:right"><div class="lab">Дальше всех</div><div class="who">${far[0]}</div></div>`;
 }
 
@@ -144,7 +145,7 @@ function show(view) {
   $('legend').style.visibility = view === 'graph' ? 'visible' : 'hidden';
   plaque();
   clearTimeout(auto);
-  if (P.length >= 3 && !manual) {
+  if ((P.length >= 3 || FINAL) && !manual) {
     const views = ['graph', 'compass', 'cube'];
     auto = setTimeout(() => show(views[(views.indexOf(cur) + 1) % views.length]), FINAL ? 8000 : 15000);
   }
@@ -161,9 +162,13 @@ function render(data) {
   snapshot = data;
   P = data.participants.map((p) => [escape(p.nick), p.avatar, '--' + p.color]);
   val = data.participants.map((p) => data.taste.val[p.id]);
+  // Итоги: без лайков игрок стоит в центре; таких раздвигаем по кругу, чтобы аватары не слиплись.
+  const empty = val.map((v, i) => Object.values(v).every((x) => !x) ? i : -1).filter((i) => i >= 0);
+  sparse = FINAL && (P.length < 3 || empty.length > 0);
+  if (FINAL) empty.forEach((i, k) => { const a = 2 * Math.PI * k / empty.length; const [x, y, z] = data.taste.axes, r = empty.length > 1 ? .18 : 0; val[i] = { [x]: r * Math.cos(a), [y]: r * Math.sin(a), [z]: 0 }; });
   ax = data.taste.axes.map((id) => AXES.find((axis) => axis.id === id));
   deckName = escape(data.deckName);
-  tabs.slice(1).forEach((tab) => { tab.hidden = P.length < 3; });
+  tabs.slice(1).forEach((tab) => { tab.hidden = !FINAL && P.length < 3; });
   const likes = data.top.map((entry) => entry.likes);
   if ($('podium')) $('podium').innerHTML = data.top.map((entry, i) => `<div class="place p${i + 1}"><div class="poster" style="background:var(--${entry.color})">${entry.poster ? `<img src="${escape(entry.poster)}" alt="" style="filter:blur(16px)">` : ''}<span>${i + 1}</span></div>
     <div class="likes">♥ ${entry.likes}</div><div class="bar2"><i style="width:${100 * entry.likes / Math.max(1, P.length)}%"></i></div></div>`).join('');

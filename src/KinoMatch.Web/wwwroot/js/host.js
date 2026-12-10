@@ -14,10 +14,10 @@ function render(){people.innerHTML='';const show=P.length>VIS+1?P.slice(-VIS):P;
   $('wall').classList.toggle('solo',n<2)}
 render();
 
-// Хомяк с серией: пачки тапов без пауз дольше 4 с; серия видна с 5 пачек, множитель ступенями x5/x10/x20
+// Хрумки с серией: пачки тапов без пауз дольше 4 с; серия видна с 5 пачек, множитель ступенями x5/x10/x20
 const stage=$('stage'),cx=$('cx'),heat=$('heat'),allEl=$('all'),comboEl=document.querySelector('.combo');
 let streak=0,combo=1,last=0,up,hinted=localStorage.getItem('km-streak-hint')==='1';
-const mini='<svg viewBox="40 50 140 110"><ellipse cx="110" cy="112" rx="58" ry="46" fill="#F2B27A" stroke="#26221D" stroke-width="5"/><circle cx="70" cy="72" r="14" fill="#F2B27A" stroke="#26221D" stroke-width="5"/><circle cx="150" cy="72" r="14" fill="#F2B27A" stroke="#26221D" stroke-width="5"/><circle cx="92" cy="104" r="7" fill="#26221D"/><circle cx="128" cy="104" r="7" fill="#26221D"/><ellipse cx="110" cy="118" rx="6" ry="4" fill="#E86B6B"/></svg>';
+const mini='<svg viewBox="0 0 40 40"><g stroke="#26221D" stroke-width="2.5"><circle cx="14" cy="22" r="9" fill="#FFFDF7"/><circle cx="26" cy="22" r="9" fill="#FFF1C7"/><circle cx="20" cy="13" r="9" fill="#FFFDF7"/><circle cx="20" cy="27" r="6" fill="#FFC23A"/></g></svg>';
 function setCombo(c){comboEl.hidden=c<5;if(c!==combo&&c>=5){cx.classList.remove('bump');void cx.offsetWidth;cx.classList.add('bump');setTimeout(()=>cx.classList.remove('bump'),160)}
   if(c>=5&&!hinted){hinted=true;localStorage.setItem('km-streak-hint','1');$('comboHint').hidden=false;setTimeout(()=>$('comboHint').hidden=true,2000)}
   combo=c;cx.textContent='x'+c;heat.style.setProperty('--heat',(c>=20?100:c>=10?66:c>=5?33:0)+'%')}

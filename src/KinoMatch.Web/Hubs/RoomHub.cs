@@ -99,7 +99,7 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, Sw
         return new { ok = true, participant = Dto(res.Participant!) };
     }
 
-    /// <summary>Тапы хомяка пачкой (клиент шлёт раз в 250 мс). Лимит — 15 тапов в секунду на игрока.</summary>
+    /// <summary>Тапы Хрумки пачкой (клиент шлёт раз в 250 мс). Лимит — 15 тапов в секунду на игрока.</summary>
     public async Task TapHamster(int count)
     {
         if (Pid is not int pid || RoomId is not int roomId || count <= 0) return;
