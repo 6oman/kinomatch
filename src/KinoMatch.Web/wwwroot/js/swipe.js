@@ -55,7 +55,10 @@
     if (count && next !== frameIndex && state?.movie)
       room.invoke('FrameSeen', state.movie.id).catch(() => {});
     frameIndex = next;
-    shot.querySelectorAll('img').forEach((img, i) => img.classList.toggle('on', i === frameIndex));
+    shot.querySelectorAll('img').forEach((img, i) => {
+      if (i === frameIndex && img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+      img.classList.toggle('on', i === frameIndex);
+    });
     shot.querySelectorAll('#frames span').forEach((seg, i) => seg.classList.toggle('on', i <= frameIndex));
   }
   // fromHistory: закрытие пришло из popstate (кнопка «Назад» Android), запись истории уже снята.
@@ -67,6 +70,8 @@
     sheet.style.transform = '';
     sheet.inert = !open;
     $('#open').setAttribute('aria-expanded', open);
+    // кадры грузятся только при открытии «Подробнее» или перелистывании (медленный мобильный интернет)
+    if (open) shot.querySelectorAll('img[data-src]').forEach((img) => { img.src = img.dataset.src; delete img.dataset.src; });
     if (open && !was) { history.pushState({ kmSheet: 1 }, ''); $('#close').focus({ preventScroll: true, focusVisible: false }); }
     if (!open && was && !fromHistory && history.state?.kmSheet) history.back();
   }
@@ -79,7 +84,8 @@
     endsAt = Date.parse(data.endsAt);
     const movie = data.movie;
     screen.classList.toggle('waiting', !movie);
-    $('#wait').textContent = 'Колода оценена. Ждём остальных!';
+    $('#waitT').textContent = 'Колода оценена!';
+    $('#waitS').textContent = 'Ждём остальных — на большом экране уже видно, кто с кем совпал';
     $('#supN').textContent = data.supersLeft + '/3';
     $('#supS').textContent = data.supersLeft + ' из 3';
     sheet.querySelector('.super').classList.toggle('out', !data.supersLeft);
@@ -88,14 +94,15 @@
     superButton.setAttribute('aria-label', data.supersLeft ? `Суперлайк, осталось ${data.supersLeft} из 3` : 'Суперлайки закончились');
     if (!movie) return;
     since = performance.now();
-    frames = movie.stills.length ? [...movie.stills, ...[movie.poster].filter(Boolean)] : [movie.poster].filter(Boolean);
+    frames = [movie.poster, ...movie.stills.slice(0, 3)].filter(Boolean);
     shot.querySelectorAll('img').forEach((img) => img.remove());
     frames.forEach((url, i) => {
       const img = document.createElement('img');
       img.alt = `Кадр ${i + 1} · ${movie.title}`;
-      img.src = url;
+      if (i) { img.dataset.src = url; img.decoding = 'async'; } else img.src = url;
       shot.prepend(img);
     });
+    (data.next || []).forEach((url) => { new Image().src = url; });
     [...shot.querySelectorAll('img')].reverse().forEach((img) => shot.insertBefore(img, $('#frames')));
     $('#frames').innerHTML = frames.map(() => '<span></span>').join('');
     shot.querySelectorAll('[data-f]').forEach((button) => { button.disabled = frames.length < 2; });
@@ -141,6 +148,7 @@
     $('.timer').classList.toggle('urgent', remaining <= 10);
     $('.bar i').style.width = progress + '%';
     $('.bar').setAttribute('aria-valuenow', Math.round(progress));
+    $('#wLeft').textContent = clock(remaining);
     const left = state ? Math.max(0, state.deckSize - state.rated) : 0;
     $('.count').innerHTML = state ? `${state.rated} <span>из ${state.deckSize}</span>` : '';
     const second = Math.floor(Date.now() / 1000);
@@ -154,9 +162,56 @@
     if (!remaining) {
       toggle(false);
       screen.classList.add('waiting');
-      $('#wait').textContent = 'Время вышло. Подводим итоги…';
+      $('#waitT').textContent = 'Время вышло';
+      $('#waitS').textContent = 'Подводим итоги…';
     }
   }
+  // Мини-статистика (в sessionStorage по коду комнаты, чтобы перезагрузка не обнуляла) и «Хрумки» на экране ожидания
+  const roomKey = 'km-stats-' + ($('.code')?.textContent.trim() || 'room');
+  let counts = { yes: 0, super: 0, no: 0 };
+  try { counts = { ...counts, ...JSON.parse(sessionStorage.getItem(roomKey)) }; } catch { /* нет хранилища */ }
+  const showCounts = () => { $('#stY').textContent = counts.yes; $('#stS').textContent = counts.super; $('#stN').textContent = counts.no; };
+  function bump(kind) {
+    counts[kind]++;
+    try { sessionStorage.setItem(roomKey, JSON.stringify(counts)); } catch { /* ок */ }
+    showCounts();
+  }
+  showCounts();
+  let hrumN = 0;
+  $('#hrum').onclick = () => {
+    const button = $('#hrum');
+    $('#hrN').textContent = ++hrumN;
+    button.classList.add('up');
+    setTimeout(() => button.classList.remove('up'), 140);
+    const pop = document.createElement('i');
+    pop.textContent = '🍿';
+    pop.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px');
+    pop.style.setProperty('--rot', (Math.random() * 60 - 30) + 'deg');
+    $('#pops').append(pop);
+    setTimeout(() => pop.remove(), 1000);
+    navigator.vibrate?.(8);
+  };
+  const facts = [
+    'В «Матрице» зелёный оттенок добавили на цветокоррекции',
+    'Хичкок появляется камео почти в каждом своём фильме',
+    'Попкорн стал главной едой кино в годы Великой депрессии — он был дешёвым',
+    'Фильм «Артист» (2011) — немой и чёрно-белый, но выиграл «Оскар» как лучший фильм',
+    '«Бен-Гур», «Титаник» и «Властелин колец: Возвращение короля» взяли по 11 «Оскаров»',
+    'Первый показ платных киносеансов братья Люмьер устроили в Париже в 1895 году',
+    'Дарт Вейдера в оригинальной трилогии озвучил Джеймс Эрл Джонс, а играл Дэвид Проуз',
+    '«Унесённые ветром» до сих пор остаётся одним из самых кассовых фильмов с учётом инфляции',
+    'Сцену с битой в «Сиянии» Кубрик снимал 127 дублей',
+    'Первый полнометражный мультфильм Диснея — «Белоснежка» (1937)',
+    'Лев MGM на заставке за годы сменился несколько раз — в логотипе снимались разные львы'
+  ];
+  let factI = Math.floor(Math.random() * facts.length);
+  const showFact = () => { $('#fact').textContent = facts[factI++ % facts.length]; $('#fact').classList.remove('out'); };
+  showFact();
+  setInterval(() => {
+    if (!screen.classList.contains('waiting')) return;
+    $('#fact').classList.add('out');
+    setTimeout(showFact, 400);
+  }, 6000);
   function paint(dx, dy) {
     const limit = card.offsetWidth * .3 || 100;
     card.style.transform = `translate(${dx}px,${Math.min(0, dy)}px) rotate(${Math.max(-12, Math.min(12, dx / 18))}deg)`;
@@ -189,6 +244,7 @@
       paint(0, 0);
       return;
     }
+    if (kind !== 'skip') bump(kind);
     toggle(false);
     const vector = { yes: [700, 0], no: [-700, 0], super: [0, -900], skip: [0, 0] }[kind];
     paint(...vector);

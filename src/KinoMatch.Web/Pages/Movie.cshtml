@@ -25,7 +25,7 @@
   <partial name="_CatalogNav" model="@("movie")" />
   <p class="crumbs"><a href="/catalog">Каталог</a> → @film.Title</p>
   <header class="hero">
-    @if (backdrop is not null) { <div class="bg"><img src="@backdrop" alt=""></div> }
+    @if (backdrop is not null) { <div class="bg"><img src="@backdrop" alt="" decoding="async"></div> }
     else { <div class="bg" style="background:var(--@film.Color)"></div> }
     @if (film.Poster is { } poster) { <img class="poster" src="@poster" alt="Постер «@film.Title»"> }
     else { <div class="poster hero-ph" style="background:var(--@film.Color)">@film.Title</div> }
@@ -73,7 +73,7 @@
           <div class="stills count-@film.Stills.Length">
             @foreach (var still in film.Stills)
             {
-              <a href="@still" target="_blank" rel="noopener"><img src="@still" alt="Кадр из фильма «@film.Title»" loading="lazy"></a>
+              <a href="@still" target="_blank" rel="noopener"><img src="@still" alt="Кадр из фильма «@film.Title»" loading="lazy" decoding="async" width="780" height="439"></a>
             }
           </div>
         </section>
@@ -118,7 +118,7 @@
           @foreach (var similar in Model.Similar)
           {
             <a href="/movie/@similar.Id">
-              @if (similar.Poster is { } image) { <img src="@image" alt=""> }
+              @if (similar.Poster is { } image) { <img src="@image" alt="" loading="lazy" decoding="async"> }
               else { <div class="ph" style="--bg:var(--@similar.Color)">@similar.Title</div> }
               @similar.Title
             </a>

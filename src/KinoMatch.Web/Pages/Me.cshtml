@@ -61,7 +61,7 @@
             var title = night.Title ?? (night.Status == "Finished" ? "Вечер без победителя" : $"Комната {night.Code}");
             var url = $"/room/{night.Code}?night={night.Id}";
             <article class="night">
-              @if (night.Poster is { } poster) { <img src="@poster" alt=""> }
+              @if (night.Poster is { } poster) { <img src="@poster" alt="" loading="lazy" decoding="async"> }
               else { <div class="ph" style="--bg:var(--@night.Color)">@night.Code</div> }
               <div><h3><a href="@url">@title</a></h3>
                 <p>@night.JoinedAt.ToString("d MMMM", culture) · комната @night.Code · @night.Rated @Ru.Plural(night.Rated, "оценка", "оценки", "оценок")</p>
@@ -80,7 +80,7 @@
           {
             <article class="mv" data-movie="@film.Id">
               <a href="/movie/@film.Id" class="pp" aria-label="@film.Title">
-                @if (film.Poster is { } image) { <img src="@image" alt="" loading="lazy"> }
+                @if (film.Poster is { } image) { <img src="@image" alt="" loading="lazy" decoding="async" width="342" height="513"> }
                 else { <div class="ph" style="--bg:var(--@film.Color)">@film.Title</div> }
                 @if (film.Star) { <span class="badge">★ из игры</span> }
               </a>
@@ -97,7 +97,7 @@
           @foreach (var film in Model.Seen)
           {
             <a class="mv" href="/movie/@film.Id"><div class="pp">
-              @if (film.Poster is { } image) { <img src="@image" alt="" loading="lazy"> }
+              @if (film.Poster is { } image) { <img src="@image" alt="" loading="lazy" decoding="async" width="342" height="513"> }
               else { <div class="ph" style="--bg:var(--@film.Color)">@film.Title</div> }
               @if (film.Score is int value) { <span class="score">@value</span> }
               </div><b>@film.Title</b><small>смотрел @film.AddedAt.ToString("d MMMM", culture)</small></a>

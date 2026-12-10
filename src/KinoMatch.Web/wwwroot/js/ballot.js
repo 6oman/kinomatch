@@ -32,7 +32,7 @@
     else $('.screen > .sub').textContent = filmCount === 1 ? 'Остался один фильм. Подтверди, что смотрим' : `Выбери один из ${filmCount} фильмов финала`;
     if (first) {
       list.innerHTML = data.candidates.map(({ movie, likes }) => {
-        const img = movie.poster ? `<img src="${ui.esc(movie.poster)}" alt="">` : `<i class="opt-poster" style="background:${ui.color(movie.color)}"></i>`;
+        const img = movie.poster ? `<img src="${ui.esc(movie.poster)}" alt="" loading="lazy" decoding="async">` : `<i class="opt-poster" style="background:${ui.color(movie.color)}"></i>`;
         const details = bet ? [movie.year, movie.genres[0]].filter(Boolean).join(' · ') : `${likes} «да» в раунде · ${movie.year}`;
         return bet ? `<button class="opt" data-id="${movie.id}" aria-pressed="false" type="button">${img}<span><b>${ui.esc(movie.title)}</b><small>${ui.esc(details)}</small></span></button>` :
           `<button class="opt" data-id="${movie.id}" role="radio" aria-checked="false" type="button">${img}<div><b>${ui.esc(movie.title)}</b><span>${details}</span></div>${tickSvg}</button>`;

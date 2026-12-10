@@ -89,6 +89,7 @@ public sealed class SwipeService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
         var id = issue ? null : await swipes.CurrentAsync(conn, tx, player);
         id ??= await swipes.IssueAsync(conn, tx, room.Id, player);
         var (rated, supers) = await swipes.CountAsync(conn, tx, player);
-        return new(id is int movie ? await movies.GetCardAsync(conn, tx, movie) : null, rated, 3 - supers, room.DeckSize, room.EndsAt);
+        var next = id is int current ? await swipes.NextPostersAsync(conn, tx, room.Id, player, current) : [];
+        return new(id is int movie ? await movies.GetCardAsync(conn, tx, movie) : null, rated, 3 - supers, room.DeckSize, room.EndsAt, next);
     }
 }

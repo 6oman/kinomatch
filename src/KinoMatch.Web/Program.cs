@@ -55,11 +55,15 @@ var app = builder.Build();
 
 await DbInitializer.RunAsync(app.Services, app.Logger);
 var movieExport = MovieImport.Locate(app.Environment.ContentRootPath, app.Configuration["Import:Path"]);
+var webRoot = app.Environment.WebRootPath;
+var dropped = await app.Services.GetRequiredService<MovieImportRepo>().DropMissingDemoImagesAsync(path =>
+    webRoot != null && File.Exists(Path.Combine(webRoot, path.TrimStart('/'))));
+if (dropped > 0) app.Logger.LogInformation("Убрано ссылок на отсутствующие демо-картинки: {Count}", dropped);
 await app.Services.GetRequiredService<MovieImport>().RunAsync(movieExport);
 
 if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/error");
 app.UseStatusCodePagesWithReExecute("/404");
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = CacheHeaders });
 var movieImages = movieExport == null ? null : Path.Combine(Path.GetDirectoryName(movieExport)!, "movies");
 if (movieImages != null && Directory.Exists(movieImages))
 {
@@ -70,7 +74,7 @@ if (movieImages != null && Directory.Exists(movieImages))
     types.Mappings[".jpg"] = types.Mappings[".jpeg"] = "image/jpeg";
     types.Mappings[".png"] = "image/png";
     types.Mappings[".webp"] = "image/webp";
-    app.UseStaticFiles(new StaticFileOptions { FileProvider = provider, RequestPath = "/imported-movies", ContentTypeProvider = types });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = provider, RequestPath = "/imported-movies", ContentTypeProvider = types, OnPrepareResponse = CacheHeaders });
 }
 app.UseGuestToken();
 app.UseRouting();
@@ -81,3 +85,12 @@ app.MapRazorPages();
 app.MapHub<RoomHub>("/hubs/room");
 
 app.Run();
+
+// Картинки фильмов и css/js с ?v= не меняются по одному URL — кэш на год; остальное (html, css/js без версии) — с проверкой.
+static void CacheHeaders(StaticFileResponseContext ctx)
+{
+    var request = ctx.Context.Request;
+    var immutable = request.Path.StartsWithSegments("/imported-movies") || request.Path.StartsWithSegments("/movies") ||
+        request.Query.ContainsKey("v");
+    ctx.Context.Response.Headers.CacheControl = immutable ? "public, max-age=31536000, immutable" : "no-cache";
+}

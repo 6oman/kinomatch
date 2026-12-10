@@ -55,12 +55,13 @@ public class CreateModel(MovieRepo movies, GameService game) : PageModel
     private async Task LoadAsync(string? error)
     {
         var catalog = await movies.GetCatalogLiteAsync();
+        var eligible = await movies.DeckEligibleAsync();
         ClientData = new
         {
-            movies = catalog.Select(Lite),
+            movies = catalog.Select(m => Lite(m, eligible.Contains(m.Id))),
             collections = (await movies.GetCollectionsAsync()).Select(c => new
             {
-                c.Id, c.Name, c.Color, c.Count, fan = c.Fan.Select(Lite)
+                c.Id, c.Name, c.Color, c.Count, fan = c.Fan.Select(m => Lite(m, true))
             }),
             genres = await movies.GetGenresAsync(),
             randomMinRating = MovieRepo.RandomMinRating,
@@ -68,8 +69,9 @@ public class CreateModel(MovieRepo movies, GameService game) : PageModel
         };
     }
 
-    private static object Lite(MovieLite m) => new
+    // ok — фильм годится для «Наугад»/фильтров (постер, язык, число голосов); create.js считает по нему «подходит N»
+    private static object Lite(MovieLite m, bool ok) => new
     {
-        m.Id, m.Title, m.Year, m.DurationMin, m.AgeRating, m.Rating, m.Color, m.Poster, m.GenreIds
+        m.Id, m.Title, m.Year, m.DurationMin, m.AgeRating, m.Rating, m.Color, m.Poster, m.GenreIds, ok
     };
 }

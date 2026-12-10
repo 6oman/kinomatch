@@ -19,13 +19,30 @@ public sealed class MovieImportRepo(Db db)
         return (int)(await cmd.ExecuteScalarAsync())!;
     }
 
-    public async Task<int?> ImportAsync(IReadOnlyCollection<ImportedMovie> films, int skipped, DateTime startedAt)
+    public async Task<string?> GetStateAsync(string key)
+    {
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd("SELECT value FROM app_state WHERE key = @k").P("k", key);
+        return await cmd.ExecuteScalarAsync() as string;
+    }
+
+    public async Task SetStateAsync(string key, string value)
+    {
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd("""
+            INSERT INTO app_state (key, value) VALUES (@k, @v) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+            """).P("k", key).P("v", value);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>sync = false: первичная загрузка, только пока фильмов меньше порога. sync = true: добавочная синхронизация.</summary>
+    public async Task<int?> ImportAsync(IReadOnlyCollection<ImportedMovie> films, int skipped, DateTime startedAt, bool sync = false)
     {
         await using var conn = await db.OpenAsync();
         await using var tx = await conn.BeginTransactionAsync();
         await using (var guard = conn.Cmd("LOCK TABLE movie IN SHARE ROW EXCLUSIVE MODE", tx))
             await guard.ExecuteNonQueryAsync();
-        if (await CountAsync(conn, tx) >= Threshold) return null;
+        if (!sync && await CountAsync(conn, tx) >= Threshold) return null;
 
         var added = 0;
         foreach (var film in films)
@@ -35,7 +52,7 @@ public sealed class MovieImportRepo(Db db)
             var (id, created) = saved.Value;
             if (created) added++;
             await SaveGenresAsync(conn, tx, id, film.Genres);
-            await SaveImagesAsync(conn, tx, id, film);
+            await SaveImagesAsync(conn, tx, id, film, replaceStills: !created);
             await SavePeopleAsync(conn, tx, id, film);
             foreach (var review in film.Reviews)
                 await SaveReviewAsync(conn, tx, id, review);
@@ -43,6 +60,23 @@ public sealed class MovieImportRepo(Db db)
         await AddLogAsync(conn, tx, startedAt, added, skipped == 0 ? null : $"Пропущено записей: {skipped}.");
         await tx.CommitAsync();
         return added;
+    }
+
+    /// <summary>
+    /// Ссылки демо-каталога (seed.sql) на /movies/... без файла на диске убираются: такие фильмы считаются «без постера»
+    /// и не попадают в колоды, пока импорт не подставит настоящие картинки. Сами фильмы и данные игр не трогаются.
+    /// </summary>
+    public async Task<int> DropMissingDemoImagesAsync(Func<string, bool> exists)
+    {
+        await using var conn = await db.OpenAsync();
+        var missing = new List<int>();
+        await using (var cmd = conn.Cmd("SELECT id, path FROM movie_image WHERE path LIKE '/movies/%'"))
+        await using (var reader = await cmd.ExecuteReaderAsync())
+            while (await reader.ReadAsync())
+                if (!exists(reader.GetString(1))) missing.Add(reader.GetInt32(0));
+        if (missing.Count == 0) return 0;
+        await using var delete = conn.Cmd("DELETE FROM movie_image WHERE id = ANY(@ids)").P("ids", missing.ToArray());
+        return await delete.ExecuteNonQueryAsync();
     }
 
     public async Task LogFailureAsync(DateTime startedAt, string message)
@@ -66,7 +100,7 @@ public sealed class MovieImportRepo(Db db)
         await using (var find = conn.Cmd("""
             SELECT id, deleted_at IS NOT NULL FROM movie
             WHERE tmdb_id = @tmdb OR (tmdb_id IS NULL AND (imdb_id = @imdb OR
-                (year = @year AND (lower(title) = lower(@title) OR lower(original_title) = lower(@original)))))
+                (abs(year - @year) <= 1 AND (lower(title) = lower(@title) OR lower(original_title) = lower(@original)))))
             ORDER BY (tmdb_id = @tmdb) DESC NULLS LAST, (imdb_id = @imdb) DESC NULLS LAST, id LIMIT 1
             """, tx).P("tmdb", film.TmdbId).P("imdb", film.ImdbId).P("year", film.Year)
                 .P("title", film.Title).P("original", film.OriginalTitle))
@@ -84,20 +118,23 @@ public sealed class MovieImportRepo(Db db)
                 logline = COALESCE(logline, @logline), synopsis = COALESCE(synopsis, @synopsis),
                 imdb_rating = COALESCE(imdb_rating, @imdb), kp_rating = COALESCE(kp_rating, @kp),
                 rt_rating = COALESCE(rt_rating, @rt), metacritic_rating = COALESCE(metacritic_rating, @meta),
-                tmdb_rating = COALESCE(tmdb_rating, @rating), country = COALESCE(country, @country)
+                tmdb_rating = COALESCE(tmdb_rating, @rating), country = COALESCE(country, @country),
+                original_language = COALESCE(@lang, original_language), vote_count = COALESCE(@votes, vote_count),
+                popularity = CASE WHEN @pop > 0 THEN @pop ELSE popularity END
             WHERE id = @id RETURNING id
             """ : """
             INSERT INTO movie (tmdb_id, imdb_id, title, original_title, year, duration_min, age_rating, logline, synopsis,
-                imdb_rating, kp_rating, rt_rating, metacritic_rating, tmdb_rating, country, popularity, color)
+                imdb_rating, kp_rating, rt_rating, metacritic_rating, tmdb_rating, country, popularity, color, original_language, vote_count)
             VALUES (@tmdb, @external, @title, @original, @year, @duration, @age, @logline, @synopsis,
-                @imdb, @kp, @rt, @meta, @rating, @country, @pop, @color) RETURNING id
+                @imdb, @kp, @rt, @meta, @rating, @country, @pop, @color, @lang, @votes) RETURNING id
             """;
         await using var cmd = conn.Cmd(sql, tx).P("tmdb", film.TmdbId).P("external", film.ImdbId)
             .P("original", film.OriginalTitle).P("duration", film.DurationMin).P("logline", film.Logline).P("synopsis", film.Synopsis)
             .P("imdb", film.Ratings.Imdb).P("kp", film.Ratings.Kp).P("rt", film.Ratings.Rt)
-            .P("meta", film.Ratings.Metacritic).P("rating", film.Ratings.Tmdb).P("country", film.Country);
+            .P("meta", film.Ratings.Metacritic).P("rating", film.Ratings.Tmdb).P("country", film.Country)
+            .P("lang", film.OriginalLanguage).P("votes", film.VoteCount).P("pop", film.Popularity);
         if (existing.HasValue) cmd.P("id", existing.Value);
-        else cmd.P("title", film.Title).P("year", film.Year).P("age", film.AgeRating).P("pop", film.Popularity).P("color", film.Color);
+        else cmd.P("title", film.Title).P("year", film.Year).P("age", film.AgeRating).P("color", film.Color);
         return ((int)(await cmd.ExecuteScalarAsync())!, !existing.HasValue);
     }
 
@@ -115,9 +152,17 @@ public sealed class MovieImportRepo(Db db)
         await link.ExecuteNonQueryAsync();
     }
 
-    private static async Task SaveImagesAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int id, ImportedMovie film)
+    private static async Task SaveImagesAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int id, ImportedMovie film, bool replaceStills)
     {
         if (film.Poster is { } poster) await SaveImageAsync(conn, tx, id, poster, "poster", 0);
+        // Синхронизация заменяет только кадры из импорта (дубли, лишний still4); кадры из админки и демо остаются.
+        if (replaceStills && film.Stills.Length > 0)
+        {
+            await using var clear = conn.Cmd("""
+                DELETE FROM movie_image WHERE movie_id = @m AND kind = 'still' AND path LIKE '/imported-movies/%'
+                """, tx).P("m", id);
+            await clear.ExecuteNonQueryAsync();
+        }
         for (var i = 0; i < film.Stills.Length; i++)
             await SaveImageAsync(conn, tx, id, film.Stills[i], "still", i);
     }

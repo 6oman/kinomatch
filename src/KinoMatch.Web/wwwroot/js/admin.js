@@ -17,7 +17,7 @@
     $('following').disabled = (page + 1) * limit >= filtered.length;
     $('tb').innerHTML = slice.map((movie) => {
       const title = escape(movie.title), status = movie.hidden ? 'скрыт' : movie.poster ? 'готов' : 'нет постера';
-      return `<tr data-id="${movie.id}"><td>${movie.poster ? `<img src="${escape(movie.poster)}" alt="">` : `<div class="ph" style="--bg:var(--${movie.color})"></div>`}</td>
+      return `<tr data-id="${movie.id}"><td>${movie.poster ? `<img src="${escape(movie.poster)}" alt="" loading="lazy" decoding="async" width="36" height="54">` : `<div class="ph" style="--bg:var(--${movie.color})"></div>`}</td>
         <td><b>${title}</b><small>id ${movie.id}</small></td><td>${movie.year}</td><td>${movie.genres.map(escape).join(', ') || '—'}</td>
         <td>${movie.ageRating}+</td><td class="ra">${[movie.imdb, movie.kp, movie.rt != null ? movie.rt + '%' : null].filter((v) => v != null).join(' · ') || '—'}</td>
         <td>${supers[movie.id] || 0} ★</td><td><span class="st ${movie.hidden || !movie.poster ? 'no' : ''}">${status}</span></td>

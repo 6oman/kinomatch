@@ -28,6 +28,23 @@ public sealed class SwipeRepo(Db db)
         return await cmd.ExecuteScalarAsync() as int?;
     }
 
+    /// <summary>Постеры двух вероятных следующих карточек — для предзагрузки (порядок как в IssueAsync, без random).</summary>
+    public async Task<string[]> NextPostersAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int room, int player, int current)
+    {
+        await using var cmd = conn.Cmd("""
+            SELECT (SELECT path FROM movie_image i WHERE i.movie_id = rm.movie_id AND i.kind = 'poster' ORDER BY sort, id LIMIT 1)
+            FROM room_movie rm
+            WHERE rm.room_id = @r AND rm.movie_id <> @cur
+              AND NOT EXISTS (SELECT 1 FROM swipe own WHERE own.participant_id = @p AND own.movie_id = rm.movie_id)
+            ORDER BY (SELECT count(*) FROM swipe s WHERE s.room_id = @r AND s.movie_id = rm.movie_id AND s.decision <> 'Skip'), rm.position
+            LIMIT 2
+            """, tx).P("r", room).P("p", player).P("cur", current);
+        var list = new List<string>();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync()) if (!reader.IsDBNull(0)) list.Add(reader.GetString(0));
+        return list.ToArray();
+    }
+
     public async Task<(int Rated, int Supers)> CountAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int player)
     {
         await using var cmd = conn.Cmd("""

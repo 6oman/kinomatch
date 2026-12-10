@@ -52,7 +52,7 @@
       @if (n.Role is { } role) { <span class="tagr">@NightRoles.Get(role).Name</span> }<span class="tagr">Комната @n.Code</span><span class="tagr">@n.Rated @Ru.Plural(n.Rated, "оценка", "оценки", "оценок")</span></div></div>
   }
   <h2 id="perksT">@(Model.After ? "А ещё аккаунт помнит твой вкус" : "Аккаунт помнит твой вкус")</h2>
-  <div class="perk"><div class="ic list"><img src="/movies/1/poster.jpg" alt=""><img src="/movies/2/poster.jpg" alt=""></div><div><b>Хочу посмотреть</b><span>Фильмы со звездой из игр сами попадают в список</span></div></div>
+  <div class="perk"><div class="ic list"><img src="/movies/1/poster.jpg" alt="" loading="lazy" decoding="async"><img src="/movies/2/poster.jpg" alt="" loading="lazy" decoding="async"></div><div><b>Хочу посмотреть</b><span>Фильмы со звездой из игр сами попадают в список</span></div></div>
   <div class="perk"><div class="ic radar"><svg viewBox="0 0 64 64" width="52" aria-hidden="true"><polygon points="32,8 54,24 46,52 18,52 10,24" fill="#FFFDF7" stroke="#26221D" stroke-width="2"/><polygon points="32,16 48,26 40,44 22,46 18,28" fill="#E8412C" fill-opacity=".75" stroke="#26221D" stroke-width="2"/></svg></div><div><b>Мой вкус</b><span>Любимые жанры и годы — по твоим свайпам, без анкет</span></div></div>
   <div class="perk"><div class="ic hist">20</div><div><b>Мои выборы</b><span>Что ты лайкал, что смотрел и как оценил</span></div></div>
 </aside>

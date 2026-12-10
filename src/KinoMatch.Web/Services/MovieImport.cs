@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using KinoMatch.Web.Data.Repositories;
@@ -10,6 +11,8 @@ public sealed class MovieImport(MovieImportRepo repo, ILogger<MovieImport> logge
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly string[] Colors = ["sky", "soda", "pink", "corn", "coral"];
     private static readonly string[] ImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+    private const string HashKey = "movies_json_hash";
+    public const int MaxStills = 3;
 
     public static string? Locate(string contentRoot, string? configured)
     {
@@ -26,9 +29,16 @@ public sealed class MovieImport(MovieImportRepo repo, ILogger<MovieImport> logge
         return candidates.Select(Path.GetFullPath).FirstOrDefault(File.Exists);
     }
 
+    // Меняется при правке логики синхронизации, чтобы тот же movies.json применился заново.
+    private const string SyncVersion = "sync-v1:";
+
+    /// <summary>
+    /// Пустой каталог (меньше порога) — полный импорт. Иначе — добавочная синхронизация по TMDB ID:
+    /// новые фильмы добавляются, у существующих обновляются метаданные и картинки; ничего не удаляется.
+    /// Повторный старт с тем же файлом пропускается по хешу.
+    /// </summary>
     public async Task RunAsync(string? path)
     {
-        if (await repo.CountAsync() >= MovieImportRepo.Threshold) return;
         if (path == null || !File.Exists(path))
         {
             logger.LogInformation("Файл data/movies.json отсутствует. Используется текущий каталог.");
@@ -38,16 +48,23 @@ public sealed class MovieImport(MovieImportRepo repo, ILogger<MovieImport> logge
         var started = DateTime.UtcNow;
         try
         {
-            await using var file = File.OpenRead(path);
-            var records = await JsonSerializer.DeserializeAsync<MovieExport?[]>(file, Json) ??
+            var bytes = await File.ReadAllBytesAsync(path);
+            var hash = SyncVersion + Convert.ToHexString(SHA256.HashData(bytes));
+            var sync = await repo.CountAsync() >= MovieImportRepo.Threshold;
+            if (sync && await repo.GetStateAsync(HashKey) == hash) return;
+
+            var records = JsonSerializer.Deserialize<MovieExport?[]>(bytes, Json) ??
                 throw new JsonException("Ожидался массив фильмов.");
             var directory = Path.GetDirectoryName(path)!;
             var valid = records.Select(record => Normalize(record, directory)).OfType<ImportedMovie>()
                 .DistinctBy(movie => movie.TmdbId).ToArray();
-            var inserted = await repo.ImportAsync(valid, records.Length - valid.Length, started);
+            var inserted = await repo.ImportAsync(valid, records.Length - valid.Length, started, sync);
             if (inserted.HasValue)
-                logger.LogInformation("Импорт movies.json добавил {Inserted} фильмов; проверено {Valid} из {Total}.",
-                    inserted.Value, valid.Length, records.Length);
+            {
+                await repo.SetStateAsync(HashKey, hash);
+                logger.LogInformation("{Mode} movies.json добавил {Inserted} фильмов; проверено {Valid} из {Total}.",
+                    sync ? "Синхронизация" : "Импорт", inserted.Value, valid.Length, records.Length);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or Npgsql.PostgresException)
         {
@@ -68,9 +85,12 @@ public sealed class MovieImport(MovieImportRepo repo, ILogger<MovieImport> logge
         var reviews = (input.Reviews ?? []).Where(review => Clean(review?.Excerpt, 200) != null).Select(review =>
             new Review(Clean(review.Source, 80) ?? "TMDB", Clean(review.Excerpt, 200)!, HttpUrl(review.Url))).ToArray();
         var provided = input.Stills ?? [];
-        var stills = Enumerable.Range(1, 4)
+        // Одинаковые кадры под разными именами отсекаются по SHA-1 файла.
+        var stills = Enumerable.Range(1, input.Stills is null ? 4 : Math.Min(provided.Length, 4))
             .Select(i => Image(directory, input.TmdbId, provided.ElementAtOrDefault(i - 1), $"still{i}.jpg"))
-            .OfType<string>().Distinct().ToArray();
+            .OfType<string>().Distinct()
+            .DistinctBy(url => FileHash(directory, url))
+            .Take(MaxStills).ToArray();
         var synopsis = Clean(input.Synopsis, 60000);
         var words = (Clean(input.Logline, 300) ?? synopsis?.Split('.', '!', '?')[0] ?? "")
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(10);
@@ -84,8 +104,13 @@ public sealed class MovieImport(MovieImportRepo repo, ILogger<MovieImport> logge
             Clean(input.Director, 120), cast, new(Rating(ratings?.Tmdb), Rating(ratings?.Imdb), Rating(ratings?.Kp),
                 Percent(ratings?.Rt), Percent(ratings?.Metacritic)),
             Math.Clamp(input.Popularity, 0, 999999.99m), Colors[input.TmdbId % Colors.Length],
-            Image(directory, input.TmdbId, input.Poster, "poster.jpg"), stills, reviews);
+            Image(directory, input.TmdbId, input.Poster, "poster.jpg"), stills, reviews,
+            Clean(input.OriginalLanguage, 8)?.ToLowerInvariant(), input.VoteCount is >= 0 ? input.VoteCount : null);
     }
+
+    // url вида /imported-movies/{tmdb}/{file}; файл гарантированно существует (проверено в Image)
+    private static string FileHash(string directory, string url) =>
+        Convert.ToHexString(SHA1.HashData(File.ReadAllBytes(Path.Combine(directory, "movies", url["/imported-movies/".Length..]))));
 
     private static decimal? Rating(decimal? value) => value is >= 0 and <= 10 ? Math.Round(value.Value, 1) : null;
     private static int? Percent(int? value) => value is >= 0 and <= 100 ? value : null;

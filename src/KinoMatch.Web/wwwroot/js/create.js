@@ -8,13 +8,13 @@ const fromQuery=name=>(QS.get(name)||'').split(',').filter(Boolean).map(Number);
 const one=(name,fallback,max)=>{const [v]=fromQuery(name);return Number.isInteger(v)&&v>=0&&v<=max?v:fallback};
 const word=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const RANDOM_OK=M.filter(m=>m.rating>=KM.randomMinRating).length;
+const RANDOM_OK=M.filter(m=>m.ok&&m.rating>=KM.randomMinRating).length;
 // колоды: [название, сколько фильмов, фон, веер ('?' — рубашки, массив фильмов, null — «+»)]
 const DECKS=[['Наугад',RANDOM_OK,'--pink','?'],...KM.collections.map(c=>[c.name,c.count,'--'+c.color,c.fan]),['Своя колода',0,'--paper',null]];
 const OWN=DECKS.length-1;
 const SIZES=[10,15,20,25,30,40];
 // постер или цветная заглушка с названием (как в дизайне для фильмов без картинки)
-const card=m=>m.poster?`<img src="${m.poster}" alt="">`:`<i class="back" style="background:var(--${m.color});color:var(--ink);-webkit-text-stroke:0;font:800 9px/1.1 var(--display);padding:4px;place-items:end start;overflow:hidden">${esc(m.title)}</i>`;
+const card=m=>m.poster?`<img src="${m.poster}" alt="" loading="lazy" decoding="async">`:`<i class="back" style="background:var(--${m.color});color:var(--ink);-webkit-text-stroke:0;font:800 9px/1.1 var(--display);padding:4px;place-items:end start;overflow:hidden">${esc(m.title)}</i>`;
 DECKS.forEach(([n,c,bg,im],i)=>$('decks').insertAdjacentHTML('beforeend',`<label><input class="sr" type="radio" name="deck" value="${i}"${i===(FROM?OWN:0)?' checked':''}><span class="deck"><div class="fan" style="--bg:var(${bg})">${im==='?'?'<i class="back">?</i><i class="back">?</i><i class="back">?</i>':im?im.map(m=>card(m)).join(''):'<span class="plus">+</span>'}</div><div><b>${esc(n)}</b><small>${im==='?'?'случайные хорошие фильмы':im?c+' '+word(c,'фильм','фильма','фильмов'):'жанры, годы, оценка, возраст'}</small></div></span></label>`));
 if(DECKS.length>6)$('decks').classList.add('seven');
 const chips=(id,name,list,type='checkbox',on=[])=>list.forEach((t,i)=>$(id).insertAdjacentHTML('beforeend',`<label><input class="sr" type="${type}" name="${name}" value="${i}"${on.includes(i)?' checked':''}><span class="chip">${esc(t)}</span></label>`));
@@ -27,7 +27,7 @@ const val=n=>+(document.querySelector(`input[name="${n}"]:checked`)||{value:-1})
 const vals=n=>[...document.querySelectorAll(`input[name="${n}"]:checked`)].map(i=>+i.value);
 // те же правила, что в SQL (MovieRepo.AddFilters)
 const YR=[[1888,1989],[1990,1999],[2000,2009],[2010,2019],[2020,2100]],LEN=[90,120,null],RATE=[0,6,7,8],AGE=[0,6,12,16,18];
-function matches(m){const g=vals('g').map(i=>KM.genres[i].id),y=vals('y'),l=LEN[val('l')],r=RATE[val('r')],a=AGE[val('a')];
+function matches(m){if(!m.ok)return false;const g=vals('g').map(i=>KM.genres[i].id),y=vals('y'),l=LEN[val('l')],r=RATE[val('r')],a=AGE[val('a')];
   return (!g.length||m.genreIds.some(x=>g.includes(x)))&&(!y.length||y.some(i=>m.year>=YR[i][0]&&m.year<=YR[i][1]))
     &&(l==null||(m.durationMin!=null&&m.durationMin<=l))&&(!r||m.rating>=r)&&m.ageRating<=a}
 function update(){
@@ -57,7 +57,7 @@ function update(){
   $('after').textContent=KM.error||'Откроется сцена с QR-кодом для друзей'}
 const FILMS=M.map(m=>[m.title,m.poster||'--'+m.color]);
 const SEL=new Set(PRE.map(id=>M.findIndex(m=>m.id===id)).filter(i=>i>=0));let TAB=PRE.length||QS.get('tab')==='p'?'p':'f',FILL=['rand','filters','none'].includes(QS.get('fill'))?QS.get('fill'):'rand';
-const posterHTML=f=>f[1].startsWith('--')?`<div class="ph" style="--bg:var(${f[1]})">${esc(f[0])}</div>`:`<img src="${f[1]}" alt="">`;
+const posterHTML=f=>f[1].startsWith('--')?`<div class="ph" style="--bg:var(${f[1]})">${esc(f[0])}</div>`:`<img src="${f[1]}" alt="" loading="lazy" decoding="async" width="154" height="231">`;
 function drawPick(){const q=$('ps').value.trim().toLowerCase();
   $('pgrid').innerHTML=FILMS.map((f,i)=>[f,i]).filter(([f])=>!q||f[0].toLowerCase().includes(q)).map(([f,i])=>`<button type="button" class="pf" data-i="${i}" aria-pressed="${SEL.has(i)}"><div class="pp">${posterHTML(f)}<span class="tick">${SEL.has(i)?'✓':'+'}</span></div><span class="t">${esc(f[0])}</span></button>`).join('')||'<p>Не нашли — попробуй в каталоге</p>';
   $('pcount').hidden=!SEL.size;$('pcount').textContent=SEL.size;
@@ -83,7 +83,7 @@ function renderPv(d,n){const [name,,bg,im]=DECKS[d],st=$('stack');
   if(own&&TAB==='p'&&SEL.size)L=[...SEL].slice(0,5).map(i=>M[i]);
   else if(Array.isArray(im)&&im.length)L=ks.map((k,i)=>im[i%im.length]);
   else if(own)L=M.filter(m=>m.poster).concat(M).slice(0,5);
-  if(L.length){st.innerHTML=L.map((m,k)=>{const kk=k-(L.length-1)/2;return m.poster?`<img style="--k:${kk}" src="${m.poster}" alt="">`:`<i class="back" style="--k:${kk};background:var(--${m.color});color:var(--ink);-webkit-text-stroke:0;font:800 13px/1.1 var(--display);padding:6px;place-items:end start">${esc(m.title)}</i>`}).join('')}
+  if(L.length){st.innerHTML=L.map((m,k)=>{const kk=k-(L.length-1)/2;return m.poster?`<img style="--k:${kk}" src="${m.poster}" alt="" decoding="async">`:`<i class="back" style="--k:${kk};background:var(--${m.color});color:var(--ink);-webkit-text-stroke:0;font:800 13px/1.1 var(--display);padding:6px;place-items:end start">${esc(m.title)}</i>`}).join('')}
   else st.innerHTML=ks.map(k=>`<i class="back" style="--k:${k}">?</i>`).join('');
   st.classList.remove('shuffle');void st.offsetWidth;st.classList.add('shuffle')}
 const catalogLink=document.querySelector('.tocat');

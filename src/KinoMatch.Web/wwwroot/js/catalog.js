@@ -51,7 +51,7 @@
     $('grid').innerHTML = shown.slice(0, limit).map((movie) => {
       const id = movie.id, added = deck.has(id), wanted = saved.has(id);
       const time = movie.durationMin ? `${Math.floor(movie.durationMin / 60) || ''}${movie.durationMin >= 60 ? ' ч ' : ''}${movie.durationMin % 60} мин` : '';
-      const image = movie.poster ? `<img src="${escape(movie.poster)}" alt="" loading="lazy">` :
+      const image = movie.poster ? `<img src="${escape(movie.poster)}" alt="" loading="lazy" decoding="async" width="342" height="513">` :
         `<div class="ph" style="--bg:var(--${movie.color})">${escape(movie.title)}<small>${movie.year}</small></div>`;
       return `<article class="card ${added ? 'picked' : ''}"><div class="poster"><a href="/movie/${id}" aria-label="${escape(movie.title)}">${image}</a>
          ${movie.rating ? `<span class="rate">★ ${movie.rating.toFixed(1)}</span>` : ''}<span class="age">${movie.ageRating}+</span>
@@ -64,7 +64,7 @@
     $('tray').hidden = !edit && !back && !n && !(matching.length && (filters || q));
     $('only').textContent = `Только в колоде (${n})`;
     const mini = n ? [...deck].map((id) => byId.get(id)) : matching;
-    $('minis').innerHTML = mini.slice(0, 5).map((movie) => `<span style="--bg:var(--${movie.color})">${movie.poster ? `<img alt="" src="${escape(movie.poster)}">` : ''}</span>`).join('');
+    $('minis').innerHTML = mini.slice(0, 5).map((movie) => `<span style="--bg:var(--${movie.color})">${movie.poster ? `<img alt="" src="${escape(movie.poster)}" loading="lazy" decoding="async" width="154" height="231">` : ''}</span>`).join('');
     $('trayT').innerHTML = n ? `<b>В колоде ${n} ${word(n)}</b>Параметры добора можно задать при создании комнаты` :
       filters || q ? `<b>Сыграть с этими фильмами</b>Подходит ${matching.length} ${word(matching.length)}` : '<b>Отмечай фильмы для своей колоды</b>Они попадут в игру';
     $('go').textContent = edit || back ? 'Готово — к комнате' : 'Собрать комнату';

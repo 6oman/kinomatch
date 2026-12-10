@@ -10,6 +10,32 @@ public sealed class MovieRepo(Db db)
 
     private const string Visible = " WHERE NOT m.hidden AND m.deleted_at IS NULL";
 
+    /// <summary>Фильм годится для автоматической колоды: только с постером (без постера фильм остаётся в каталоге).</summary>
+    private const string HasPoster = "EXISTS (SELECT 1 FROM movie_image pi WHERE pi.movie_id = m.id AND pi.kind = 'poster')";
+
+    /// <summary>
+    /// Каталог под российского зрителя для «Наугад» и колод по фильтрам: язык оригинала из списка, от 2000 голосов TMDB (ru — от 100).
+    /// Пустые поля (каталог до повторного импорта) не отсекают фильм.
+    /// </summary>
+    private const string ForAudience = """
+        (m.original_language IS NULL OR m.original_language IN ('en','ru','fr','de','it','es','sv','da','no','ja','ko','zh','cn'))
+        AND (m.vote_count IS NULL OR m.vote_count >= CASE WHEN m.original_language = 'ru' THEN 100 ELSE 2000 END)
+        """;
+
+    /// <summary>Фильмы на ja/ko/zh — не больше 10% автоматической колоды.</summary>
+    private const string Asian = "m.original_language IN ('ja','ko','zh')";
+
+    /// <summary>id фильмов, годных для «Наугад»/фильтров (для подсчёта «подходит N» на /create).</summary>
+    public async Task<HashSet<int>> DeckEligibleAsync()
+    {
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd($"SELECT m.id FROM movie m{Visible} AND {HasPoster} AND {ForAudience}");
+        var set = new HashSet<int>();
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync()) set.Add(r.GetInt32(0));
+        return set;
+    }
+
     private const string LiteSql = """
         SELECT m.id, m.title, m.year, m.duration_min, m.age_rating, m.imdb_rating, m.kp_rating, m.color,
                (SELECT path FROM movie_image i WHERE i.movie_id = m.id AND i.kind = 'poster' ORDER BY sort LIMIT 1) AS poster,
@@ -36,7 +62,7 @@ public sealed class MovieRepo(Db db)
         SELECT m.id, m.title, m.original_title, m.year, m.duration_min, m.age_rating, m.logline, m.synopsis,
                m.imdb_rating, m.kp_rating, m.rt_rating, m.metacritic_rating, m.country, m.popularity, m.color,
                (SELECT path FROM movie_image i WHERE i.movie_id = m.id AND kind = 'poster' ORDER BY sort, id LIMIT 1),
-               ARRAY(SELECT path FROM movie_image i WHERE i.movie_id = m.id AND kind = 'still' ORDER BY sort, id LIMIT 4),
+               ARRAY(SELECT path FROM movie_image i WHERE i.movie_id = m.id AND kind = 'still' ORDER BY sort, id LIMIT 3),
                ARRAY(SELECT g.name FROM movie_genre mg JOIN genre g ON g.id = mg.genre_id WHERE mg.movie_id = m.id ORDER BY g.id),
                ARRAY(SELECT p.name FROM movie_cast mc JOIN person p ON p.id = mc.person_id WHERE mc.movie_id = m.id AND role = 'director' ORDER BY sort, p.id),
                ARRAY(SELECT p.name FROM movie_cast mc JOIN person p ON p.id = mc.person_id WHERE mc.movie_id = m.id AND role = 'actor' ORDER BY sort, p.id),
@@ -116,27 +142,37 @@ public sealed class MovieRepo(Db db)
     {
         await using var conn = await db.OpenAsync();
         var result = new List<(int Id, string Name, string Color, int Count)>();
-        await using (var cmd = conn.Cmd("""
-            SELECT c.id, c.name, c.color, (SELECT count(*) FROM collection_movie cm JOIN movie m ON m.id = cm.movie_id WHERE cm.collection_id = c.id AND NOT m.hidden AND m.deleted_at IS NULL)::int
+        await using (var cmd = conn.Cmd($"""
+            SELECT c.id, c.name, c.color, (SELECT count(*) FROM collection_movie cm JOIN movie m ON m.id = cm.movie_id WHERE cm.collection_id = c.id AND NOT m.hidden AND m.deleted_at IS NULL AND {HasPoster})::int
             FROM collection c ORDER BY c.sort, c.id
             """))
         await using (var r = await cmd.ExecuteReaderAsync())
             while (await r.ReadAsync()) result.Add((r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetInt32(3)));
 
-        // первые три фильма подборки — для «веера» на карточке колоды
-        var fans = new Dictionary<int, List<int>>();
-        await using (var cmd = conn.Cmd(
-            "SELECT collection_id, movie_id FROM collection_movie WHERE sort < 3 ORDER BY collection_id, sort"))
+        // Фильмы подборок: сначала с постером, затем по популярности — для «веера» на карточке колоды
+        var members = new Dictionary<int, List<int>>();
+        await using (var cmd = conn.Cmd("""
+            SELECT cm.collection_id, cm.movie_id FROM collection_movie cm JOIN movie m ON m.id = cm.movie_id
+            WHERE NOT m.hidden AND m.deleted_at IS NULL
+            ORDER BY cm.collection_id, EXISTS (SELECT 1 FROM movie_image i WHERE i.movie_id = m.id AND i.kind = 'poster') DESC,
+                     m.popularity DESC, cm.sort
+            """))
         await using (var r = await cmd.ExecuteReaderAsync())
             while (await r.ReadAsync())
             {
-                if (!fans.TryGetValue(r.GetInt32(0), out var l)) fans[r.GetInt32(0)] = l = [];
+                if (!members.TryGetValue(r.GetInt32(0), out var l)) members[r.GetInt32(0)] = l = [];
                 l.Add(r.GetInt32(1));
             }
 
+        // В порядке показа каждая колода берёт 3 самых популярных фильма, ещё не занятых соседними обложками.
         var all = (await GetCatalogLiteAsync()).ToDictionary(m => m.Id);
-        return result.Select(c => new Collection(c.Id, c.Name, c.Color, c.Count,
-            fans.TryGetValue(c.Id, out var f) ? f.Where(all.ContainsKey).Select(id => all[id]).ToList() : [])).ToList();
+        var used = new HashSet<int>();
+        return result.Select(c =>
+        {
+            var fan = (members.GetValueOrDefault(c.Id) ?? []).Where(id => all.ContainsKey(id) && !used.Contains(id)).Take(3).ToList();
+            used.UnionWith(fan);
+            return new Collection(c.Id, c.Name, c.Color, c.Count, fan.Select(id => all[id]).ToList());
+        }).ToList();
     }
 
     /// <summary>Случайные фильмы для колоды. exclude — уже отобранные (ручной выбор).</summary>
@@ -145,8 +181,10 @@ public sealed class MovieRepo(Db db)
         if (count <= 0) return [];
         await using var conn = await db.OpenAsync();
         await using var cmd = conn.Cmd("");
-        var where = new List<string> { "NOT m.hidden", "m.deleted_at IS NULL", "NOT (m.id = ANY(@ex))" };
+        var where = new List<string> { "NOT m.hidden", "m.deleted_at IS NULL", "NOT (m.id = ANY(@ex))", HasPoster };
         cmd.P("ex", exclude);
+        var audience = source is "random" or "filters" or "any";
+        if (audience) where.Add(ForAudience);
         switch (source)
         {
             case "random":
@@ -165,11 +203,18 @@ public sealed class MovieRepo(Db db)
             default:
                 throw new ArgumentException("Неизвестный источник колоды", nameof(source));
         }
-        cmd.CommandText = $"SELECT m.id FROM movie m WHERE {string.Join(" AND ", where)} ORDER BY random() LIMIT @n";
+        // Для колод с квотой читаем весь подходящий каталог в случайном порядке (сотни строк) и отбираем в C#.
+        cmd.CommandText = $"SELECT m.id, COALESCE({Asian}, false) FROM movie m WHERE {string.Join(" AND ", where)} ORDER BY random()" +
+            (audience ? "" : " LIMIT @n");
         cmd.P("n", count);
         var ids = new List<int>();
+        int asianLeft = count / 10;
         await using var r = await cmd.ExecuteReaderAsync();
-        while (await r.ReadAsync()) ids.Add(r.GetInt32(0));
+        while (ids.Count < count && await r.ReadAsync())
+        {
+            if (audience && r.GetBoolean(1) && asianLeft-- <= 0) continue;
+            ids.Add(r.GetInt32(0));
+        }
         return ids;
     }
 

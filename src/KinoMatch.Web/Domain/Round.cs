@@ -16,7 +16,7 @@ public record Decision(int PlayerId, int MovieId, string Kind, int? Milliseconds
     public bool Positive => Kind is "Like" or "Super";
 }
 
-public record CardState(MovieCard? Movie, int Rated, int SupersLeft, int DeckSize, DateTime? EndsAt);
+public record CardState(MovieCard? Movie, int Rated, int SupersLeft, int DeckSize, DateTime? EndsAt, string[]? Next = null);
 public record SwipeResponse(bool Ok, CardState? State, string? Error = null, bool Kindred = false, string[]? Achievements = null);
 
 public record NightSummary(int Id, string Code, DateTime JoinedAt, string Nick, string AvatarCode, string Color,

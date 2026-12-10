@@ -32,7 +32,7 @@
   .h{font-size:22px}.pp-wrap .pp{width:78px}
   .roles .av{width:30px;height:30px}.roles .row{padding:4px 8px;font-size:14px}
   .plaque{min-height:56px;padding:6px 12px}.plaque .who{font-size:16px}.plaque .pct{font-size:26px}
-  .split{grid-template-columns:minmax(0,1fr) 240px}.quad{padding:5px 10px}.why{font-size:13px}
+  .split{grid-template-columns:minmax(0,1fr) 180px}
   .right .btn-main{height:52px}
 }
 @media (max-width:1100px),(max-height:600px){
