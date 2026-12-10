@@ -74,6 +74,16 @@ body{overflow:hidden}
 /* 7 */
 .s7{background:var(--paper)}
 .btn-ghost{width:100%;height:56px;border:2px solid var(--line);border-radius:var(--r-pill);background:var(--paper);font:600 17px var(--text);cursor:pointer}
+.s7 .btn-main,.s7 .btn-ghost,.s7 .btn-text{height:52px}
+.s7 .btn-main{box-shadow:0 5px 0 var(--ink)}
+.btn-text{width:100%;border:2px solid transparent;border-radius:var(--r-pill);background:none;font:600 17px var(--text);color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.btn-text:focus-visible,.btn-ghost:focus-visible,.story .cta a:focus-visible{outline:3px solid var(--ketchup);outline-offset:3px}
+.btn-text:active{background:rgba(38,34,29,.08)}
+.perks7{list-style:none;padding:0;display:grid;gap:8px;margin-top:10px}
+.perks7[hidden],.done7[hidden],.btn-text[hidden]{display:none}
+.perks7 li{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--butter);border:2px solid var(--line);border-radius:14px;font:600 14px/1.25 var(--text)}
+.perks7 svg{flex:none;width:28px;height:28px;padding:4px;background:var(--corn);border:2px solid var(--line);border-radius:50%;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.done7{font:700 14px var(--text);color:var(--ok);margin-top:8px}
 .st{position:relative;width:210px;margin:34px auto 6px;transform:rotate(var(--r));animation:stin .7s cubic-bezier(.3,1.5,.5,1)}
 @keyframes stin{from{transform:rotate(-30deg) scale(.3);opacity:0}}
 .st .blob{position:relative;padding:44px 14px 16px;background:var(--c);border:3px solid var(--ink);border-radius:30px 30px 30px 8px;box-shadow:0 0 0 7px #fff,0 0 0 9.5px var(--ink),0 10px 0 9px rgba(38,34,29,.25);text-align:center}

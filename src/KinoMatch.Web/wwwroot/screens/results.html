@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/tokens.css?v=20261210e">
 
-<link rel="stylesheet" href="/css/results.css?v=20261210e">
+<link rel="stylesheet" href="/css/results.css?v=20261210h">
 </head>
 <body>
 <div class="story" id="story">
@@ -44,13 +44,19 @@
 
   <section class="slide s7">
     <div class="kick">Это был хороший вечер</div><div class="h">Сохрани итоги и свой вкус</div><p class="muted"></p><div class="row" id="profile-avatar"></div>
-    <div class="cta" style="margin-top:auto;display:grid;gap:12px"><a class="btn-main" id="again" target="_top" href="#">Сыграть ещё раз</a><p class="muted" id="again-note" hidden></p><a class="btn-ghost" id="save" target="_top">Сохранить результаты</a></div>
+    <ul class="perks7" id="perks7" hidden>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Статистика всех вечеров и твои роли</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Аватар закрепится за тобой</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Подборки под твой вкус — без уже просмотренного</li>
+    </ul>
+    <p class="done7" id="done7" hidden>Эта игра уже засчитана</p>
+    <div class="cta" style="margin-top:auto;display:grid;gap:12px"><a class="btn-main" id="again" target="_top" href="#">Сыграть ещё раз</a><p class="muted" id="again-note" hidden></p><a class="btn-ghost" id="save" target="_top">Сохранить результаты</a><button type="button" class="btn-text" id="later" hidden>Не сейчас</button></div>
   </section>
 
   <div class="nav"><button type="button" aria-label="Назад" id="prev"></button><button type="button" aria-label="Дальше" id="next"></button></div>
 </div>
 
 <script src="/js/final-ui.js?v=20261210e"></script>
-<script src="/js/results.js?v=20261210e"></script>
+<script src="/js/results.js?v=20261210h"></script>
 </body>
 </html>

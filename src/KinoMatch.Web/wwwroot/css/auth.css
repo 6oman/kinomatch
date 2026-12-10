@@ -5,6 +5,11 @@
 .logo{font:800 18px var(--display);color:var(--ink)!important}
 .saved{display:none;align-items:center;gap:12px;margin-top:18px;padding:12px 14px;background:var(--soda);border:2px solid var(--line);border-radius:18px}
 .after .saved{display:flex}
+.gain,.gain-done{display:none}
+.after .gain{list-style:none;padding:0;display:grid;gap:6px;margin-top:10px}
+.after .gain-done{display:block;margin-top:8px;font:700 13px var(--text);color:var(--ok)}
+.gain li{display:flex;align-items:center;gap:10px;padding:7px 10px;background:var(--paper);border:2px solid var(--line);border-radius:14px;font:600 14px/1.25 var(--text)}
+.gain svg{flex:none;width:26px;height:26px;padding:4px;background:var(--corn);border:2px solid var(--line);border-radius:50%;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .saved .av{width:46px;height:46px;flex:none}
 .saved b{font:800 15px var(--display);display:block}.saved span{font-size:13px}
 h1{font:800 28px/1.1 var(--display);letter-spacing:-.5px;margin:20px 0 6px}
@@ -58,7 +63,7 @@ form{display:flex;flex-direction:column;gap:4px;margin-top:12px}
 .night{display:none}
 @media (min-width:960px){
   .shell{align-items:stretch}.perks{justify-content:center}
-  .after .saved{display:none}
+  .after .saved,.after .gain,.after .gain-done{display:none}
   body.isafter .night{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:center;padding:14px;background:var(--paper);border:2.5px solid var(--line);border-radius:22px;box-shadow:0 5px 0 var(--line);transform:rotate(-1.5deg);margin-bottom:6px}
   .night img{width:96px;aspect-ratio:2/3;object-fit:cover;border:2px solid var(--line);border-radius:12px}
   .night small{font-size:13px;color:var(--ink-soft)}.night b{display:block;font:800 22px var(--display);margin:2px 0 8px}

@@ -87,3 +87,12 @@ footer a{color:inherit}
 @media (min-width:1800px){.wrap{max-width:1500px}html{font-size:18px}}
 
 /* логотип: ведро попкорна + слово */.logo{font:800 26px var(--display)!important;letter-spacing:-.5px;gap:10px!important;align-items:center}.logo i,.brand i.mk{display:inline-block;flex:none;width:40px!important;height:42px!important;border:0!important;border-radius:0!important;background:url(/img/logo-mark.svg) center/contain no-repeat!important;transform:rotate(-6deg);transition:transform .25s}.logo:hover i{transform:rotate(4deg) scale(1.06)}
+
+/* итоги вечера: точки-индикаторы автопереключения */
+.dots{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.dots button{width:14px;height:14px;padding:0;border:2px solid var(--line);border-radius:50%;background:var(--paper);cursor:pointer}
+.dots button[aria-current="true"]{background:var(--ketchup)}
+.dots button:focus-visible{outline:3px solid var(--ketchup);outline-offset:3px}
+.roles span{transition:background .2s,transform .2s}.roles.hot span{animation:rolehot 1.2s ease both;animation-delay:calc(var(--i)*.12s)}
+@keyframes rolehot{40%{background:var(--corn);transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.roles.hot span{animation:none;background:var(--corn)}}

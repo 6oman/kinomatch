@@ -196,7 +196,15 @@
     } else {
       $('.s7 .muted').textContent = result.registered ? 'Твои оценки и итоги уже в кабинете.' : 'После регистрации этот вечер и все твои оценки останутся в кабинете.';
       save.href = result.registered ? '/me' : '/auth?m=after&night=' + result.nightId;
-      save.textContent = result.registered ? 'Мой кабинет' : 'Сохранить результаты';
+      save.textContent = result.registered ? 'Мой кабинет' : 'Сохранить и зарегистрироваться';
+      if (!result.registered) {
+        // Сначала предложение зарегистрироваться; «Не сейчас» открывает «Сыграть ещё раз».
+        const later = $('#later');
+        save.className = 'btn-main';
+        $('#perks7').hidden = $('#done7').hidden = later.hidden = false;
+        again.hidden = true;
+        later.onclick = () => { $('#perks7').hidden = $('#done7').hidden = later.hidden = save.hidden = true; again.hidden = false; again.focus(); };
+      }
       $('#profile-avatar').innerHTML = ui.avatar(people.get(result.me));
       nextRoom(round.nextRoom);
     }
