@@ -7,6 +7,12 @@
 <link rel="stylesheet" href="/css/create.css" asp-append-version="true">
 </head>
 <body>
+<main class="screen phone-stub" aria-labelledby="stubT">
+  <div class="room"><a href="/" style="color:inherit;text-decoration:none">← КиноМэтч</a></div>
+  <h1 id="stubT">Комнату создают с ноутбука или телевизора</h1>
+  <p class="sub">Гости заходят с телефонов по QR-коду. Открой КиноМэтч на большом экране, а сюда вернись, чтобы войти по коду.</p>
+  <a class="btn-main" href="/join">Войти в комнату по коду</a>
+</main>
 <form class="screen" id="form" method="post">
   <input type="hidden" name="tab" id="tab" value="f"><input type="hidden" name="picks" id="picks" value="">
   <div class="room"><a href="/" style="color:inherit;text-decoration:none">← КиноМэтч</a><span>@(User.Identity?.IsAuthenticated == true ? User.Identity.Name : "Без регистрации")</span></div>
@@ -19,9 +25,9 @@
       <label><input class="sr" type="radio" name="mode" value="tv" checked><span class="mode">
         <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="26" rx="5" fill="#8EC5FF" stroke="#26221D" stroke-width="3"/><path d="M18 42h12M24 34v8" stroke="#26221D" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="21" r="6" fill="#FFC23A" stroke="#26221D" stroke-width="2.5"/></svg>
         <b>Большой экран</b><span>Проектор или ТВ — общая сцена. Сам не играешь</span></span></label>
-      <label title="Скоро"><input class="sr" type="radio" name="mode" value="phone" disabled><span class="mode soon">
+      <label title="Скоро"><input class="sr" type="radio" name="mode" value="phone" disabled aria-disabled="true"><span class="mode soon" aria-disabled="true">
         <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="4" width="22" height="40" rx="5" fill="#F6B3CF" stroke="#26221D" stroke-width="3"/><path d="M21 38h6" stroke="#26221D" stroke-width="3" stroke-linecap="round"/><path d="M24 14l2.2 4.5 5 .7-3.6 3.4.9 4.9-4.5-2.4-4.5 2.4.9-4.9-3.6-3.4 5-.7z" fill="#E8412C" stroke="#26221D" stroke-width="1.8" stroke-linejoin="round"/></svg>
-        <b>Играю с телефона <em class="soon-tag">скоро</em></b><span>Ты в игре вместе со всеми и жмёшь «Старт»</span></span></label>
+        <b>Организую и играю <em class="soon-tag">скоро</em></b><span>Ты в игре вместе со всеми и жмёшь «Старт»</span></span></label>
     </div>
   </fieldset>
 

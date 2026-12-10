@@ -13,7 +13,7 @@ public static class StatsService
             .OrderByDescending(m => m.Points).ThenByDescending(m => m.Supers).ToArray();
     }
 
-    public static List<PairScore> Pairs(IReadOnlyList<Participant> people, IReadOnlyCollection<Decision> decisions)
+    public static List<PairScore> Pairs(IReadOnlyList<Participant> people, IReadOnlyCollection<Decision> decisions, int minCommon = 3)
     {
         var byPlayer = decisions.Where(d => d.Kind != "Skip").ToLookup(d => d.PlayerId);
         var pairs = new List<PairScore>();
@@ -21,7 +21,7 @@ public static class StatsService
         for (var j = i + 1; j < people.Count; j++)
         {
             var common = byPlayer[people[i].Id].Join(byPlayer[people[j].Id], a => a.MovieId, b => b.MovieId, (a, b) => (a, b)).ToArray();
-            if (common.Length < 3) continue;
+            if (common.Length < minCommon) continue;
             var sharedLikes = common.Count(p => p.a.Positive && p.b.Positive);
             var sharedSupers = common.Count(p => p.a.Kind == "Super" && p.b.Kind == "Super");
             var union = common.Count(p => p.a.Positive || p.b.Positive);

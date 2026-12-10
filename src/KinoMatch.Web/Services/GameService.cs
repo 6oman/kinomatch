@@ -6,7 +6,8 @@ using Npgsql;
 
 namespace KinoMatch.Web.Services;
 
-public record DeckRequest(string Source, int? CollectionId, DeckFilters? Filters, int[] Picked, string FillMode, int Size);
+public record DeckRequest(string Source, int? CollectionId, DeckFilters? Filters, int[] Picked, string FillMode, int Size,
+    int[]? Exclude = null);
 
 public record CreateResult(string? Code, Guid HostToken, string? Error);
 
@@ -43,10 +44,10 @@ public sealed class GameService(Db db, RoomRepo rooms, MovieRepo movies)
         switch (req.Source)
         {
             case "preset":
-                deck = await movies.PickAsync("preset", size, req.CollectionId, null, []);
+                deck = await movies.PickAsync("preset", size, req.CollectionId, null, req.Exclude ?? []);
                 break;
             case "filters":
-                deck = await movies.PickAsync("filters", size, null, req.Filters, []);
+                deck = await movies.PickAsync("filters", size, null, req.Filters, req.Exclude ?? []);
                 break;
             case "picked":
                 picked = (await movies.ExistingAsync(req.Picked)).Take(40).ToList();
@@ -61,10 +62,13 @@ public sealed class GameService(Db db, RoomRepo rooms, MovieRepo movies)
                 deck = picked.Concat(fill).ToList();
                 break;
             default:
-                deck = await movies.PickAsync("random", size, null, null, []);
+                deck = await movies.PickAsync("random", size, null, null, req.Exclude ?? []);
                 break;
         }
 
+        // без уже показанных фильмов колода меньше половины — повторяем их, а не отказываем
+        if (deck.Count < Math.Max(5, size / 2) && req.Exclude is { Length: > 0 })
+            return await CreateRoomAsync(req with { Exclude = null }, hostUserId);
         if (deck.Count < 5)
             return new CreateResult(null, Guid.Empty, "Под эти условия подходит меньше 5 фильмов — ослабь фильтры");
 

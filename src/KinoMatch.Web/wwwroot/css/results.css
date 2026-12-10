@@ -73,6 +73,6 @@ body{overflow:hidden}
 .story .nav [hidden]{display:none}
 .story #profile-avatar{justify-content:center;margin:10px 0}
 .story #profile-avatar .av{width:120px;height:120px}
-.story .cta a{text-decoration:none;text-align:center}
+.story .cta a{text-decoration:none;text-align:center}.story .cta a:not([hidden]){display:grid;place-items:center}
 .story .save,.story .movie-link{position:relative;z-index:6}
 .story .save{flex-shrink:0}

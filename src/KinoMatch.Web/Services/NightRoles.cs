@@ -17,7 +17,9 @@ public static class NightRoles
         new("dark", "Тёмная лошадка", "🐴", "#C9B6F2", "Никто не знает, что я посмотрю", "Самая низкая средняя совместимость"),
         new("flash", "Флэш", "⚡", "corn", "Пока вы читали синопсис, я уже всё", "Быстрые решения")
     ];
-    public static NightRole Get(string? code) => Roles.FirstOrDefault(role => role.Code == code) ?? Roles[^1];
+    // Не участвует в розыгрыше: достаётся тем, кому не хватило ни одной роли.
+    private static readonly NightRole Observer = new("observer", "Наблюдатель", "👀", "paper", "Я просто посмотреть", "В этот раз без особых примет");
+    public static NightRole Get(string? code) => Roles.FirstOrDefault(role => role.Code == code) ?? Observer;
 
     public static Dictionary<int, NightRole> Assign(IReadOnlyList<Participant> people, IReadOnlyList<MovieCard> deck,
         IReadOnlyList<Decision> decisions, int? winner, Dictionary<int, int> taps,
@@ -60,7 +62,7 @@ public static class NightRoles
             var available = role.People.FirstOrDefault(id => !assigned.ContainsKey(id));
             if (available != 0) assigned.Add(available, role.Role);
         }
-        foreach (var player in people) assigned.TryAdd(player.Id, Roles[^1]);
+        foreach (var player in people) assigned.TryAdd(player.Id, Observer);
         return assigned;
     }
 }

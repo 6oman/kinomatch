@@ -55,11 +55,13 @@
     if (!result.opposite) $('.s2 .h').textContent = 'Твой близнец';
     $('#pairs').innerHTML = matches.filter(([entry]) => entry).map(([entry, label, caption]) => {
       const player = people.get(entry.player);
+      if (!player) return '';
       return `<div class="card"><div class="row">${ui.avatar(player)}<div><div class="muted">${label}</div><div style="font:800 22px var(--display)">${ui.esc(player.nick)}</div></div>
         <div class="big" style="margin-left:auto">${entry.percent}%</div></div>
+        ${entry.common < 3 ? `<p class="muted">по ${entry.common} ${entry.common === 1 ? 'фильму' : 'фильмам'} — мало данных</p>` : ''}
         ${entry.genres.map((name) => `<span class="chip">${ui.esc(name)}</span>`).join('')}
         ${entry.genres.length ? `<p class="muted" style="margin-top:8px">${caption}</p>` : ''}</div>`;
-    }).join('') || '<p class="muted">Для сравнения нужно хотя бы три общие оценки.</p>';
+    }).join('') || '<div class="card"><b>Близнеца не нашлось</b><p class="muted">Вы оценили разные фильмы.</p></div>';
     const positions = new Map(data.participants.map((player, index) => {
       const angle = -Math.PI / 2 + index * 2 * Math.PI / people.size;
       return [player.id, [180 + 130 * Math.cos(angle), 150 + 112 * Math.sin(angle)]];
@@ -82,6 +84,15 @@
 
   function roleScreen(result, people) {
     const role = result.role, me = people.get(result.me);
+    if (!role) { // проектор: роли всей компании
+      $('.s3 .kick').textContent = 'Роли вечера';
+      $('.s3 .st').hidden = true;
+      $('.roles').innerHTML = result.roles.map((entry) => {
+        const player = people.get(entry.id);
+        return player ? `<div class="row">${ui.avatar(player)}${ui.esc(player.nick)}<em>${ui.esc(entry.role)}</em></div>` : '';
+      }).join('');
+      return;
+    }
     $('.s3 .st').style.setProperty('--c', ui.color(role.color));
     $('.s3 .blob').innerHTML = `<span class="emo">${role.emoji}</span><b>${ui.esc(role.name)}</b><q>${ui.esc(role.quote)}</q><small>${ui.esc(role.reason)}</small>${ui.avatar(me)}`;
     $('.earned').innerHTML = result.achievements.map((a) => `<span title="${ui.esc(a.title)}">${a.emoji}</span>`).join('') +
@@ -90,29 +101,6 @@
       const player = people.get(entry.id);
       return `<div class="row">${ui.avatar(player)}${ui.esc(player.nick)}<em>${ui.esc(entry.role)}</em></div>`;
     }).join('');
-    $('.save').onclick = () => sticker(role, me);
-  }
-
-  async function sticker(role, player) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 700; canvas.height = 630;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = ui.color(role.color).startsWith('#') ? role.color : css('--' + role.color);
-    ctx.strokeStyle = css('--ink');
-    ctx.lineWidth = 12;
-    ctx.beginPath(); ctx.roundRect(30, 30, 640, 570, 60); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = css('--ink');
-    ctx.textAlign = 'center';
-    ctx.font = '96px sans-serif'; ctx.fillText(role.emoji, 350, 190);
-    ctx.font = '800 48px Unbounded, sans-serif'; ctx.fillText(role.name, 350, 282, 560);
-    ctx.font = '700 30px Onest, sans-serif'; ctx.fillText(role.quote, 350, 350, 560);
-    ctx.font = '24px Onest, sans-serif'; ctx.fillText(role.reason, 350, 398, 560);
-    const img = new Image();
-    img.src = '/avatars/' + player.avatar + '.svg';
-    try { await img.decode(); ctx.drawImage(img, 279, 416, 142, 142); } catch { /* Стикер остаётся читаемым без аватара. */ }
-    const link = document.createElement('a');
-    link.download = 'kinomatch-' + role.code + '.png';
-    link.href = canvas.toDataURL('image/png'); link.click();
   }
 
   function otherFilms(result) {
@@ -157,15 +145,52 @@
     winner(data);
     compatibility(data, people);
     roleScreen(result, people);
-    shown = otherFilms(result) ? slides : slides.filter((slide) => !slide.classList.contains('s5'));
-    tempo(result);
-    $('.s7 .muted').textContent = result.registered ? 'Твои оценки и итоги уже в кабинете.' : 'После регистрации этот вечер и все твои оценки останутся в кабинете.';
-    $('.s7 .btn-main').href = result.registered ? '/me' : '/auth?m=after&night=' + result.nightId;
-    $('.s7 .btn-main').textContent = result.registered ? 'Мой кабинет' : 'Сохранить результаты';
-    $('#profile-avatar').innerHTML = ui.avatar(people.get(result.me));
+    const host = result.me == null, hide = host ? ['s2', 's6'] : [];
+    if (!otherFilms(result)) hide.push('s5');
+    shown = slides.filter((slide) => !hide.some((name) => slide.classList.contains(name)));
+    if (!host) tempo(result);
+    const save = $('#save'), again = $('#again');
+    if (host) {
+      $('.s7 .h').textContent = 'Сыграем ещё раз?';
+      $('.s7 .muted').textContent = 'Новая комната с той же колодой и без уже показанных фильмов. Гости зайдут по новому QR-коду.';
+      save.hidden = true;
+      again.onclick = (event) => {
+        event.preventDefault();
+        if (again.dataset.busy) return;
+        again.dataset.busy = '1';
+        again.textContent = 'Создаём комнату…';
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.target = '_top';
+        form.action = `/room/${encodeURIComponent(data.code)}/host?handler=Replay&night=${result.nightId}`;
+        document.body.append(form);
+        form.submit();
+      };
+    } else {
+      $('.s7 .muted').textContent = result.registered ? 'Твои оценки и итоги уже в кабинете.' : 'После регистрации этот вечер и все твои оценки останутся в кабинете.';
+      save.href = result.registered ? '/me' : '/auth?m=after&night=' + result.nightId;
+      save.textContent = result.registered ? 'Мой кабинет' : 'Сохранить результаты';
+      $('#profile-avatar').innerHTML = ui.avatar(people.get(result.me));
+      nextRoom(round.nextRoom);
+    }
     $('#segs').innerHTML = shown.map(() => '<i></i>').join('');
     show();
     if (data.winner && Date.now() - Date.parse(data.finishedAt) < 10000) ui.fanfare();
   }
-  window.KMScreen = { update: render };
+  // Телефон: новую комнату создаёт организатор, код приходит событием NextRoom.
+  function nextRoom(code) {
+    const again = $('#again'), note = $('#again-note');
+    if (code) {
+      again.href = '/j/' + encodeURIComponent(code);
+      again.onclick = null;
+      note.hidden = true;
+      return;
+    }
+    again.removeAttribute('href');
+    again.onclick = () => {
+      note.textContent = 'Новую комнату запускает организатор с ноутбука — как только он нажмёт «Сыграть ещё раз», кнопка поведёт в неё.';
+      note.hidden = false;
+    };
+  }
+  window.KMScreen = { update: render, event(name, value) { if (name === 'NextRoom') nextRoom(value); } };
 })();

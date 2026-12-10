@@ -45,7 +45,8 @@ KMHub.connect(KM.code,{
   // свои тапы уже показаны; у чужих — вылетают хомяки, сколько натапали (до 6 за пачку)
   HamsterTapped:e=>{KMRound.event('HamsterTapped',e);if(e.id===KM.me){mine=e.mine+pending;all=Math.max(all,e.total+pending)}
     else{all=e.total+pending;for(let i=0;i<Math.min(e.count,6);i++)setTimeout(spawn,i*40)}show()},
-  SwipingStarted:e=>{KMRound.phase('Swiping');started(e)}
+  SwipingStarted:e=>{KMRound.phase('Swiping');started(e)},
+  NextRoom:code=>{KMRound.nextRoom=code;KMRound.event('NextRoom',code)}
 },s=>{if(!s.ok){location.href='/404?room=1';return}KMRound.phase(s.status);P=s.participants;newId=null;all=s.tapsTotal+pending;mine=s.tapsMine+pending;show();render();
   if(s.status==='Swiping'&&s.endsAt)started(s.endsAt);KMRound.refresh()},KM.night)
 .then(conn=>{KMRound.connect(conn,false);KMRound.refresh();setInterval(()=>{if(pending>0&&conn.state==='Connected'){const n=pending;pending=0;conn.invoke('TapHamster',n).catch(()=>pending+=n)}},250)});

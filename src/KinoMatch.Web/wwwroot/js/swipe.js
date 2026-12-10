@@ -16,7 +16,7 @@
   const escape = parent.kmEsc;
   const safeLink = (url) => /^https?:\/\//i.test(url || '') ? escape(url) : '';
   const clock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  let state, endsAt, total, since, frameIndex, frames = [], drag, pending, busy, lastToast = -Infinity, interrupted = false;
+  let state, endsAt, total, since, frameIndex, frames = [], drag, skipClick = -Infinity, pending, busy, lastToast = -Infinity, interrupted = false;
   let muted = localStorage.getItem('km-muted') === '1', audio;
   const sound = $('#sound');
   function soundLabel() {
@@ -58,12 +58,19 @@
     shot.querySelectorAll('img').forEach((img, i) => img.classList.toggle('on', i === frameIndex));
     shot.querySelectorAll('#frames span').forEach((seg, i) => seg.classList.toggle('on', i <= frameIndex));
   }
-  function toggle(open) {
+  // fromHistory: закрытие пришло из popstate (кнопка «Назад» Android), запись истории уже снята.
+  function toggle(open, fromHistory) {
+    const was = sheet.classList.contains('on');
     card.classList.toggle('open', open);
+    sheet.classList.toggle('on', open);
+    $('#scrim').classList.toggle('on', open);
+    sheet.style.transform = '';
     sheet.inert = !open;
     $('#open').setAttribute('aria-expanded', open);
-    if (open) $('#close').focus();
+    if (open && !was) { history.pushState({ kmSheet: 1 }, ''); $('#close').focus({ preventScroll: true, focusVisible: false }); }
+    if (!open && was && !fromHistory && history.state?.kmSheet) history.back();
   }
+  addEventListener('popstate', () => toggle(false, true));
   const formatScore = (score) => score.toLocaleString('ru-RU');
   function draw(data) {
     state = data;
@@ -74,6 +81,8 @@
     screen.classList.toggle('waiting', !movie);
     $('#wait').textContent = 'Колода оценена. Ждём остальных!';
     $('#supN').textContent = data.supersLeft + '/3';
+    $('#supS').textContent = data.supersLeft + ' из 3';
+    sheet.querySelector('.super').classList.toggle('out', !data.supersLeft);
     const superButton = $('.btn.super');
     superButton.classList.toggle('out', !data.supersLeft);
     superButton.setAttribute('aria-label', data.supersLeft ? `Суперлайк, осталось ${data.supersLeft} из 3` : 'Суперлайки закончились');
@@ -137,10 +146,11 @@
     }
   }
   function paint(dx, dy) {
-    card.style.transform = `translate(${dx}px,${Math.min(0, dy)}px) rotate(${dx / 18}deg)`;
-    stamps.yes.style.opacity = Math.max(0, Math.min(1, dx / 90));
-    stamps.no.style.opacity = Math.max(0, Math.min(1, -dx / 90));
-    stamps.super.style.opacity = Math.max(0, Math.min(1, -dy / 110)) * (Math.abs(dx) < 60);
+    const limit = card.offsetWidth * .3 || 100;
+    card.style.transform = `translate(${dx}px,${Math.min(0, dy)}px) rotate(${Math.max(-12, Math.min(12, dx / 18))}deg)`;
+    stamps.yes.style.opacity = Math.max(0, Math.min(1, dx / limit));
+    stamps.no.style.opacity = Math.max(0, Math.min(1, -dx / limit));
+    stamps.super.style.opacity = Math.max(0, Math.min(1, -dy / limit)) * (Math.abs(dx) < Math.abs(dy));
   }
   async function sendPending() {
     if (!pending || busy) return;
@@ -176,28 +186,45 @@
       Math.round(performance.now() - since)];
     setTimeout(sendPending, kind === 'skip' ? 0 : 280);
   }
+  // Pointer Events: захват после 8px, чтобы тап по кнопкам кадров оставался обычным кликом.
   card.onpointerdown = (event) => {
-    if (pending || card.classList.contains('open') || event.target.closest('.more,.sheet')) return;
-    drag = { x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
-    card.classList.add('drag');
+    if (pending || card.classList.contains('open') || event.target.closest('.more,.sheet') || event.button > 0) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, moved: false, samples: [[event.clientX, event.clientY, event.timeStamp]] };
   };
   card.onpointermove = (event) => {
-    if (!drag) return;
+    if (!drag || event.pointerId !== drag.id) return;
     drag.dx = event.clientX - drag.x; drag.dy = event.clientY - drag.y;
-    if (Math.hypot(drag.dx, drag.dy) > 10) card.setPointerCapture(event.pointerId);
-    paint(drag.dx, drag.dy);
+    if (!drag.moved && Math.hypot(drag.dx, drag.dy) >= 8) {
+      drag.moved = true;
+      card.classList.add('drag');
+      try { card.setPointerCapture(event.pointerId); } catch { /* указатель уже отпущен */ }
+    }
+    drag.samples.push([event.clientX, event.clientY, event.timeStamp]);
+    while (drag.samples.length > 2 && event.timeStamp - drag.samples[0][2] > 100) drag.samples.shift();
+    if (drag.moved) { event.preventDefault(); paint(drag.dx, drag.dy); }
   };
-  card.onpointerup = () => {
-    if (!drag) return;
-    const { dx, dy } = drag;
+  card.onpointerup = (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { dx, dy, moved, samples } = drag;
     drag = null;
     card.classList.remove('drag');
-    if (dx > 90) fly('yes');
-    else if (dx < -90) fly('no');
-    else if (dy < -100) fly('super');
+    if (!moved) return; // тап: «Подробнее» откроет обработчик click ниже
+    skipClick = performance.now();
+    const [x0, y0, t0] = samples[0], dt = Math.max(1, event.timeStamp - t0);
+    const vx = (event.clientX - x0) / dt, vy = (event.clientY - y0) / dt, limit = card.offsetWidth * .3;
+    const horizontal = Math.abs(dx) >= Math.abs(dy);
+    if (horizontal && (dx > limit || (vx > .5 && dx > 0))) fly('yes');
+    else if (horizontal && (dx < -limit || (vx < -.5 && dx < 0))) fly('no');
+    else if (!horizontal && (dy < -limit || (vy < -.5 && dy < 0))) fly('super');
     else paint(0, 0);
   };
   card.onpointercancel = () => { drag = null; card.classList.remove('drag'); paint(0, 0); };
+  card.addEventListener('click', (event) => {
+    if (performance.now() - skipClick < 400) { event.preventDefault(); event.stopPropagation(); }
+  }, true);
+  card.addEventListener('click', (event) => {
+    if (!pending && !card.classList.contains('open') && !event.target.closest('button,a')) toggle(true);
+  });
   document.querySelectorAll('[data-f]').forEach((button) => { button.onclick = () => setFrame(+button.dataset.f, true); });
   document.querySelectorAll('[data-act]').forEach((button) => { button.onclick = () => {
     button.classList.remove('pop'); void button.offsetWidth; button.classList.add('pop');
@@ -205,6 +232,22 @@
   }; });
   $('#open').onclick = () => toggle(true);
   $('#close').onclick = () => toggle(false);
+  $('#scrim').onclick = () => toggle(false);
+  // Свайп шторки вниз за верхнюю полосу: дальше 25% высоты или резкий рывок — закрыть.
+  let pull;
+  const grip = $('#grip');
+  grip.onpointerdown = (event) => { pull = { id: event.pointerId, y: event.clientY, t: event.timeStamp }; grip.setPointerCapture(event.pointerId); sheet.classList.add('drag'); };
+  grip.onpointermove = (event) => {
+    if (pull?.id === event.pointerId) sheet.style.transform = `translateY(${Math.max(0, event.clientY - pull.y)}px)`;
+  };
+  grip.onpointerup = grip.onpointercancel = (event) => {
+    if (pull?.id !== event.pointerId) return;
+    const dy = event.clientY - pull.y, speed = dy / Math.max(1, event.timeStamp - pull.t);
+    pull = null;
+    sheet.classList.remove('drag');
+    sheet.style.transform = '';
+    if (event.type === 'pointerup' && (dy > sheet.offsetHeight * .25 || (dy > 30 && speed > .5))) toggle(false);
+  };
   document.onkeydown = (event) => { if (event.key === 'Escape') toggle(false); };
 
   async function refresh() {

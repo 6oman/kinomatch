@@ -268,7 +268,7 @@ with sync_playwright() as pw:
     swipe.locator("#open").click()
     expect(swipe.locator("#card")).to_have_class(re.compile("open"))
     swipe.locator("#close").click()
-    swipe.locator("[data-act='super']").click()
+    swipe.locator(".actions [data-act='super']").click()
     expect(swipe.locator("#supN")).to_have_text("2/3")
     check("SwipingStarted дошёл до телефонов", True)
     check("статус комнаты Swiping", psql(f"select status from room where code='{code}'") == "Swiping")
@@ -319,6 +319,8 @@ with sync_playwright() as pw:
         story.locator("#next").click()
         story.locator("#next").click()
         expect(story.locator(".s3.on .st")).to_be_visible()
+    expect(finhost.frame_locator("iframe[title='Итоги вечера']").locator(".s1.on .h")).to_be_visible(timeout=20000)
+    check("итоги открылись и на проекторе", True)
     check("один финальный голос от каждого телефона",
           psql(f"select count(*)=3 from revote_ballot v join room r on r.id=v.room_id where r.code='{fincode}'") == "t")
     check("результат рулетки записан",

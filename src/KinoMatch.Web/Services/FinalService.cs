@@ -144,11 +144,12 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
         var supporters = winner is not int win ? [] : outcome == "full"
             ? log.Where(d => d.MovieId == win && d.Positive).Select(d => d.PlayerId).ToArray() : byMovie[win].ToArray();
         object? details = null;
-        if (room.Status == "Finished" && player is int pid)
+        // Хосту (проектор) — общие итоги вечера без личных экранов.
+        if (room.Status == "Finished" && (player != null || host))
         {
             var roles = await final.PlayerStatsAsync(conn, tx, id);
-            var awards = await final.AchievementsAsync(conn, tx, pid);
-            details = Details(room, people, deck, log, winner, pid, roles, awards);
+            var awards = player is int pid ? await final.AchievementsAsync(conn, tx, pid) : [];
+            details = Details(room, people, deck, log, winner, player, roles, awards);
         }
         await tx.CommitAsync();
 
@@ -158,12 +159,13 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
     }
 
     private static object Details(Room room, List<Participant> people, List<MovieCard> deck, List<Decision> log,
-        int? winner, int player, Dictionary<int, (int Frames, string? Role)> roles, Review[] awards)
+        int? winner, int? player, Dictionary<int, (int Frames, string? Role)> roles, Review[] awards)
     {
         var scored = log.Where(d => d.Kind != "Skip").ToArray();
         var mine = scored.Where(d => d.PlayerId == player).ToArray();
         var positive = scored.Where(d => d.Positive).ToArray();
-        var pairs = StatsService.Pairs(people, scored);
+        // Итоги не пустеют на малых данных: пары от одного общего фильма, подпись «мало данных» — на клиенте.
+        var pairs = StatsService.Pairs(people, scored, 1);
         var personal = pairs.Where(pair => pair.A == player || pair.B == player).ToArray();
         var byMovie = scored.ToLookup(d => d.MovieId);
         var lookup = deck.ToDictionary(m => m.Id);
@@ -177,7 +179,7 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
                     (twin ? d.Positive && rival.Positive : d.Positive != rival.Positive))
                 .SelectMany(d => lookup.TryGetValue(d.MovieId, out var film) ? film.Genres : [])
                 .GroupBy(g => g).OrderByDescending(g => g.Count()).Take(3).Select(g => g.Key);
-            return new { player = other, pair.Percent, genres };
+            return new { player = other, pair.Percent, pair.Common, genres };
         }
 
         var genres = deck.SelectMany(m => m.Genres).GroupBy(g => g).OrderByDescending(g => g.Count()).Take(6).Select(g => g.Key);
@@ -203,12 +205,13 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
 
         return new
         {
-            nightId = room.Id, me = player, registered = people.First(p => p.Id == player).UserId != null,
-            liked = positive.Count(d => d.MovieId == winner), role = NightRoles.Get(roles.GetValueOrDefault(player).Role),
+            nightId = room.Id, me = player, registered = people.FirstOrDefault(p => p.Id == player)?.UserId != null,
+            liked = positive.Count(d => d.MovieId == winner),
+            role = player is int own ? NightRoles.Get(roles.GetValueOrDefault(own).Role) : null,
             roles = people.Select(p => new { p.Id, role = NightRoles.Get(roles.GetValueOrDefault(p.Id).Role).Name }),
             achievements = awards.Select(a => new { emoji = a.Source, title = a.Excerpt }),
             twin = Match(personal.FirstOrDefault(), true),
-            opposite = people.Count > 2 && personal.Length > 1 ? Match(personal.Last(), false) : null,
+            opposite = people.Count > 2 && personal.Count(p => p.Common >= 3) > 1 ? Match(personal.Last(p => p.Common >= 3), false) : null,
             pairs, radar, hasLikes = positive.Length > 0, rated = mine.Length,
             secondsPerCard = mine.Select(d => (d.Milliseconds ?? 0) / 1000d).DefaultIfEmpty().Average(),
             lone = lone is null ? null : lookup.GetValueOrDefault(lone.MovieId), almost, debate

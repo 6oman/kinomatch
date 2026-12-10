@@ -112,6 +112,20 @@ public sealed class RoomRepo(Db db)
         return await reader.ReadAsync() ? ReadRoom(reader) : null;
     }
 
+    /// <summary>Настройки колоды прошлого вечера для «Сыграть ещё раз»: фильтры и уже показанные фильмы.</summary>
+    public async Task<(DeckFilters? Filters, int[] Shown)> GetReplayDeckAsync(int roomId)
+    {
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd("""
+            SELECT r.filters::text, COALESCE((SELECT array_agg(rm.movie_id) FROM room_movie rm WHERE rm.room_id = r.id), '{}')
+            FROM room r WHERE r.id = @id
+            """).P("id", roomId);
+        await using var r = await cmd.ExecuteReaderAsync();
+        if (!await r.ReadAsync()) return (null, []);
+        var filters = r.IsDBNull(0) ? null : JsonSerializer.Deserialize<DeckFilters>(r.GetString(0));
+        return (filters, r.GetFieldValue<int[]>(1));
+    }
+
     public async Task<Room?> GetByIdAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, int id, bool forUpdate = false)
     {
         await using var cmd = conn.Cmd($"""

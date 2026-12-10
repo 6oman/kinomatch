@@ -68,7 +68,8 @@
     const movie = data.winner;
     if (!movie) {
       show('win', 'Ничего не зашло', 'В этот раз общий фильм не нашёлся');
-      $('s-win').innerHTML = '<div class="info"><a class="btn-main" href="/create" target="_top">Новая колода</a></div>';
+      $('s-win').innerHTML = '<div class="info"><button class="btn-main" type="button" data-results>Показать итоги</button></div>';
+      bindResults();
       return;
     }
     const people = new Map(data.participants.map((p) => [p.id, p]));
@@ -80,8 +81,13 @@
       <div class="facts">${facts.map(([value, name]) => `<div><b>${value === movie.year ? value : ui.format(value)}</b><span>${name}</span></div>`).join('')}</div></div>
       <div><div class="lbl">Как решили</div><div class="road"><span>Раунд ${ui.clock(data.seconds)}</span><i></i><span class="hot">${text}</span></div></div>
       ${data.winnerSupporters.length ? `<div><div class="lbl">${data.outcome === 'full' ? 'Лайкнули фильм' : 'Голосовали за фильм'}</div><div class="yes" id="yes">${data.winnerSupporters.map((id) => ui.avatar(people.get(id))).join('')}</div></div>` : ''}
-      <div class="next">Итоги вечера уже на ваших телефонах: близнецы, роли и карта вкусов</div></div>`;
+      <div class="next">Итоги вечера уже на ваших телефонах: близнецы, роли и карта вкусов</div>
+      <button class="btn-main" type="button" data-results>Показать итоги</button></div>`;
+    bindResults();
     if (!renderedFinish) { renderedFinish = true; setTimeout(burst, 520); }
+  }
+  function bindResults() {
+    document.querySelectorAll('[data-results]').forEach((button) => { button.onclick = () => round.showResults(); });
   }
   function tick() {
     if (!state) return;

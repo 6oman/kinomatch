@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>КиноМэтч — итоги вечера</title>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/tokens.css?v=20261210b">
 
-<link rel="stylesheet" href="/css/results.css">
+<link rel="stylesheet" href="/css/results.css?v=20261210b">
 </head>
 <body>
 <div class="story" id="story">
@@ -23,7 +23,7 @@
 
   <section class="slide s3">
     <div class="kick">Твоя роль</div><div class="st" style="--r:-3deg"><div class="blob"></div></div>
-    <div class="earned"></div><button class="save" type="button">Сохранить стикер для сторис</button><div class="roles"></div>
+    <div class="earned"></div><div class="roles"></div>
   </section>
 
   <section class="slide s4">
@@ -41,13 +41,13 @@
 
   <section class="slide s7">
     <div class="kick">Это был хороший вечер</div><div class="h">Сохрани итоги и свой вкус</div><p class="muted"></p><div class="row" id="profile-avatar"></div>
-    <div class="cta" style="margin-top:auto;display:grid;gap:12px"><a class="btn-main" target="_top">Сохранить результаты</a><a class="btn-ghost" href="/create" target="_top">Сыграть ещё раз</a></div>
+    <div class="cta" style="margin-top:auto;display:grid;gap:12px"><a class="btn-main" id="again" target="_top" href="#">Сыграть ещё раз</a><p class="muted" id="again-note" hidden></p><a class="btn-ghost" id="save" target="_top">Сохранить результаты</a></div>
   </section>
 
   <div class="nav"><button type="button" aria-label="Назад" id="prev"></button><button type="button" aria-label="Дальше" id="next"></button></div>
 </div>
 
-<script src="/js/final-ui.js"></script>
-<script src="/js/results.js"></script>
+<script src="/js/final-ui.js?v=20261210b"></script>
+<script src="/js/results.js?v=20261210b"></script>
 </body>
 </html>

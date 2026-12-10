@@ -5,7 +5,7 @@
   iframe.hidden = true;
   document.body.append(iframe);
   const screens = { swipe: 'Свайпы', projector: 'Проектор', bet: 'Ставка', vote: 'Голосование', final: 'Финал', results: 'Итоги вечера' };
-  let current, data, ready = false, isHost, knownPhase, loadingFinal = false, queued = false, roulette;
+  let current, data, ready = false, isHost, knownPhase, loadingFinal = false, queued = false, roulette, resultsNow = false;
   const phases = ['Lobby', 'Swiping', 'Betting', 'Voting', 'Finished'];
   window.KMRound = {
     connect(conn, host) {
@@ -29,12 +29,13 @@
         const final = await this.invoke('FinalState');
         if (!final || phases.indexOf(final.phase) < phases.indexOf(knownPhase)) return;
         knownPhase = final.phase;
-        if (isHost) this.show('final', final);
+        if (isHost && final.phase !== 'Finished') this.show('final', final);
         else if (final.phase === 'Betting') this.show('bet', final);
         else if (final.phase === 'Voting') this.show('vote', final);
         else {
-          const left = Date.parse(final.finishedAt) + 6200 - Date.now();
-          if (final.outcome === 'roulette' && left > 400) {
+          // Телефоны ждут конца рулетки; проектор ещё 6 с держит «Решено», потом сам открывает итоги.
+          const left = Date.parse(final.finishedAt) + (final.outcome === 'roulette' ? 6200 : 0) + (isHost ? 6000 : 0) - Date.now();
+          if (left > 400 && !resultsNow) {
             this.show('final', final);
             clearTimeout(roulette);
             roulette = setTimeout(() => this.show('results', final), left);
@@ -64,6 +65,12 @@
       iframe.hidden = false;
       document.querySelector(isHost || current === 'projector' ? '#wall' : 'body > main')?.setAttribute('inert', '');
     },
+    showResults() {
+      resultsNow = true;
+      clearTimeout(roulette);
+      if (data?.phase === 'Finished') this.show('results', data);
+    },
+    nextRoom: null,
     refresh() { if (ready) iframe.contentWindow.KMScreen?.reconnect?.(); },
     event(name, value) { if (ready) iframe.contentWindow.KMScreen?.event?.(name, value); }
   };

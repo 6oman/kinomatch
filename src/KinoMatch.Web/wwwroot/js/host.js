@@ -14,19 +14,21 @@ function render(){people.innerHTML='';const show=P.length>VIS+1?P.slice(-VIS):P;
   $('wall').classList.toggle('solo',n<2)}
 render();
 
-// Хомяк с комбо: пачки тапов чаще ~350 мс удваивают множитель (до x16), пауза — делит пополам
-const stage=$('stage'),cx=$('cx'),heat=$('heat'),allEl=$('all');
-let combo=1,last=0,up;
+// Хомяк с серией: пачки тапов без пауз дольше 4 с; серия видна с 5 пачек, множитель ступенями x5/x10/x20
+const stage=$('stage'),cx=$('cx'),heat=$('heat'),allEl=$('all'),comboEl=document.querySelector('.combo');
+let streak=0,combo=1,last=0,up,hinted=localStorage.getItem('km-streak-hint')==='1';
 const mini='<svg viewBox="40 50 140 110"><ellipse cx="110" cy="112" rx="58" ry="46" fill="#F2B27A" stroke="#26221D" stroke-width="5"/><circle cx="70" cy="72" r="14" fill="#F2B27A" stroke="#26221D" stroke-width="5"/><circle cx="150" cy="72" r="14" fill="#F2B27A" stroke="#26221D" stroke-width="5"/><circle cx="92" cy="104" r="7" fill="#26221D"/><circle cx="128" cy="104" r="7" fill="#26221D"/><ellipse cx="110" cy="118" rx="6" ry="4" fill="#E86B6B"/></svg>';
-function setCombo(c){if(c!==combo){cx.classList.remove('bump');void cx.offsetWidth;cx.classList.add('bump');setTimeout(()=>cx.classList.remove('bump'),160)}
-  combo=c;cx.textContent='x'+c;heat.style.setProperty('--heat',(Math.log2(c)/4*100)+'%')}
-function tap(count){const now=performance.now();if(now-last<350)setCombo(Math.min(16,combo*2));last=now;
+function setCombo(c){comboEl.hidden=c<5;if(c!==combo&&c>=5){cx.classList.remove('bump');void cx.offsetWidth;cx.classList.add('bump');setTimeout(()=>cx.classList.remove('bump'),160)}
+  if(c>=5&&!hinted){hinted=true;localStorage.setItem('km-streak-hint','1');$('comboHint').hidden=false;setTimeout(()=>$('comboHint').hidden=true,2000)}
+  combo=c;cx.textContent='x'+c;heat.style.setProperty('--heat',(c>=20?100:c>=10?66:c>=5?33:0)+'%')}
+setCombo(1);
+function tap(count){const now=performance.now();streak=now-last>4000?1:streak+1;last=now;setCombo(streak>=20?20:streak>=10?10:streak>=5?5:1);
   stage.classList.add('up');clearTimeout(up);up=setTimeout(()=>stage.classList.remove('up'),150);
-  for(let i=0;i<Math.min(combo+count,8);i++){const f=document.createElement('div');f.className='fly';f.innerHTML=mini; // максимум 8 за пачку, иначе тормозит
+  for(let i=0;i<Math.min(Math.max(1,combo/5)+count,8);i++){const f=document.createElement('div');f.className='fly';f.innerHTML=mini; // максимум 8 за пачку, иначе тормозит
     f.style.left=(30+Math.random()*40)+'%';f.style.bottom='40%';f.style.setProperty('--s',(50+Math.random()*40)+'px');
     f.style.setProperty('--dx',(Math.random()*500-250)+'px');f.style.setProperty('--dy',-(160+Math.random()*220)+'px');f.style.setProperty('--r',(Math.random()*60-30)+'deg');
     stage.appendChild(f);setTimeout(()=>f.remove(),1300)}}
-setInterval(()=>{if(performance.now()-last>700&&combo>1)setCombo(combo/2)},700);
+setInterval(()=>{if(performance.now()-last>4000&&streak){streak=0;setCombo(1)}},500);
 const setAll=n=>allEl.textContent=n.toLocaleString('ru-RU');setAll(KM.tapsTotal);
 
 function upsert(p){const i=P.findIndex(x=>x.id===p.id);if(i<0){P.push(p);newId=p.id}else{P[i]={...P[i],...p};newId=null}render()}

@@ -4,12 +4,16 @@ using KinoMatch.Web.Hubs;
 using KinoMatch.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.SignalR;
 using QRCoder;
 
 namespace KinoMatch.Web.Pages.Room;
 
 /// <summary>Экран организатора на проекторе: лобби с QR (design/host-lobby.html).</summary>
-public class HostModel(RoomRepo rooms, IConfiguration cfg) : PageModel
+/// <remarks>Без antiforgery: POST «Сыграть ещё раз» идёт из статичного экрана итогов, а права хоста
+/// проверяет cookie с SameSite=Lax, который не уходит с чужих сайтов.</remarks>
+[IgnoreAntiforgeryToken]
+public class HostModel(RoomRepo rooms, IConfiguration cfg, GameService game, IHubContext<RoomHub> hub) : PageModel
 {
     public Domain.Room Room { get; private set; } = null!;
     public string JoinUrl { get; private set; } = "";
@@ -46,6 +50,31 @@ public class HostModel(RoomRepo rooms, IConfiguration cfg) : PageModel
             participants = parts.Select(p => RoomHub.Dto(p)), tapsTotal = taps.Values.Sum()
         };
         return Page();
+    }
+
+    /// <summary>«Сыграть ещё раз»: новая комната с тем же типом колоды без уже показанных фильмов.
+    /// Игроки заходят в неё сами — телефоны получают код событием NextRoom.</summary>
+    public async Task<IActionResult> OnPostReplayAsync(string code, int? night)
+    {
+        var room = GameService.IsValidCode(code) ? await rooms.GetScreenRoomAsync(code, night, true) : null;
+        if (room == null) return Redirect("/404?room=1");
+        if (!Who.IsHost(HttpContext, room)) return Redirect($"/j/{room.Code}");
+        var (filters, shown) = await rooms.GetReplayDeckAsync(room.Id);
+        var req = room.DeckSource switch
+        {
+            "preset" => new DeckRequest("preset", room.CollectionId, null, [], "none", room.DeckSize, shown),
+            "filters" when filters != null => new DeckRequest("filters", null, filters, [], "none", room.DeckSize, shown),
+            _ => new DeckRequest("random", null, null, [], "none", room.DeckSize, shown) // своя подборка повторяется — берём «Наугад»
+        };
+        var res = await game.CreateRoomAsync(req, Who.UserId(User));
+        if (res.Code == null) return Redirect("/create");
+        Response.Cookies.Append(Who.HostCookie(res.Code), res.HostToken.ToString(), new CookieOptions
+        {
+            HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = Request.IsHttps, IsEssential = true,
+            Expires = DateTimeOffset.UtcNow.AddDays(1)
+        });
+        await hub.Clients.Group(RoomHub.Group(room.Id)).SendAsync("NextRoom", res.Code);
+        return Redirect($"/room/{res.Code}/host");
     }
 
     public static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
