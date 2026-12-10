@@ -1,0 +1,40 @@
+/* Итоги на ноутбуке: слева визуализации проектора, справа победитель, роли и «Сыграть ещё раз» */
+.wall{gap:14px;padding:18px 28px 24px}
+.bar{grid-template-columns:auto 1fr}
+.bar .kick{font:800 22px var(--display);justify-self:end;color:var(--ink-soft)}
+.grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px}
+.tabs button[aria-selected="true"]::after{animation-duration:8s}
+.right{gap:14px}
+.right .panel{padding:14px 18px}
+.lbl{font-size:14px;font-weight:600;color:var(--ink-soft)}
+.h{font:800 28px/1.08 var(--display);letter-spacing:-.4px;margin:4px 0}
+.win{flex-direction:row!important;gap:16px;align-items:center;background:var(--corn)!important;flex:none}
+.pp-wrap .pp{width:110px;aspect-ratio:2/3;border:2.5px solid var(--line);border-radius:14px;overflow:hidden;display:grid;place-items:center;text-align:center;font:800 13px var(--display);padding:0}
+.pp-wrap .pp img{width:100%;height:100%;object-fit:cover}
+.pp-wrap .pp .poster-fallback{padding:8px}
+.pp-wrap:empty{display:none}
+.people{flex:1}
+.people h2{margin-bottom:8px}
+.roles{display:grid;grid-template-columns:1fr;gap:8px;overflow:auto;min-height:0}
+.roles .row{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:6px 10px;min-width:0}
+.roles .av{width:38px;height:38px;flex:none}
+.roles .nick{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chip{margin-left:auto;white-space:nowrap;font:600 13px var(--text);border:2px solid var(--line);border-radius:10px;padding:2px 8px}
+.roles.two{grid-template-columns:1fr 1fr}
+.duo-line{margin-top:10px;font-size:15px}.duo-line b{font-family:var(--display)}
+.duo-line:empty{display:none}
+.right .btn-main{flex:none;display:grid;place-items:center;text-decoration:none}
+.thermo strong{font-size:26px}
+@media (max-height:780px),(max-width:1360px){
+  .wall{gap:10px;padding:12px 20px 16px}
+  .brand{font-size:18px}.brand .code{font-size:18px}.bar .kick{font-size:18px}
+  .right{gap:10px}.right .panel{padding:10px 14px}
+  .h{font-size:22px}.pp-wrap .pp{width:78px}
+  .roles .av{width:30px;height:30px}.roles .row{padding:4px 8px;font-size:14px}
+  .plaque{min-height:56px;padding:6px 12px}.plaque .who{font-size:16px}.plaque .pct{font-size:26px}
+  .split{grid-template-columns:minmax(0,1fr) 240px}.quad{padding:5px 10px}.why{font-size:13px}
+  .right .btn-main{height:52px}
+}
+@media (max-width:1100px),(max-height:600px){
+  body{height:auto;overflow:auto}.wall{height:auto}.grid{grid-template-columns:1fr}.grid>.panel{height:70vh}
+}

@@ -4,7 +4,7 @@
   iframe.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10;background:#fff9ed';
   iframe.hidden = true;
   document.body.append(iframe);
-  const screens = { swipe: 'Свайпы', projector: 'Проектор', bet: 'Ставка', vote: 'Голосование', final: 'Финал', results: 'Итоги вечера' };
+  const screens = { swipe: 'Свайпы', projector: 'Проектор', bet: 'Ставка', vote: 'Голосование', final: 'Финал', results: 'Итоги вечера', 'results-host': 'Итоги вечера' };
   let current, data, ready = false, isHost, knownPhase, loadingFinal = false, queued = false, roulette, resultsNow = false;
   const phases = ['Lobby', 'Swiping', 'Betting', 'Voting', 'Finished'];
   window.KMRound = {
@@ -38,8 +38,8 @@
           if (left > 400 && !resultsNow) {
             this.show('final', final);
             clearTimeout(roulette);
-            roulette = setTimeout(() => this.show('results', final), left);
-          } else this.show('results', final);
+            roulette = setTimeout(() => this.show(isHost ? 'results-host' : 'results', final), left);
+          } else this.show(isHost ? 'results-host' : 'results', final);
         }
       } catch {
         // Следующее подключение или таймер восстановят состояние.
@@ -68,7 +68,7 @@
     showResults() {
       resultsNow = true;
       clearTimeout(roulette);
-      if (data?.phase === 'Finished') this.show('results', data);
+      if (data?.phase === 'Finished') this.show(isHost ? 'results-host' : 'results', data);
     },
     nextRoom: null,
     refresh() { if (ready) iframe.contentWindow.KMScreen?.reconnect?.(); },

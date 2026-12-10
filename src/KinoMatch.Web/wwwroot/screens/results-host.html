@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>КиноМэтч — итоги вечера на экране</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/tokens.css?v=20261210c">
+<link rel="stylesheet" href="/css/host-v2.css?v=20261210c">
+<link rel="stylesheet" href="/css/results-host.css?v=20261210c">
+</head>
+<body data-final>
+<div class="wall">
+  <header class="bar">
+    <div class="brand"><i class="mk"></i>КиноМэтч <span class="code"></span></div>
+    <div class="kick">Итоги вечера</div>
+  </header>
+  <div class="grid">
+    <section class="panel">
+      <div class="stagehead">
+        <div class="tabs" role="tablist" aria-label="Вид">
+          <button role="tab" data-v="graph" aria-selected="true">Связи</button>
+          <button role="tab" data-v="compass" aria-selected="false">Компас</button>
+          <button role="tab" data-v="cube" aria-selected="false">Куб</button>
+        </div>
+        <span class="legend" id="legend"><span>мало общего</span><svg></svg><span>много общего</span></span>
+      </div>
+      <div class="stage">
+        <div class="view on" id="v-graph"><svg id="graph" viewBox="0 0 900 490" role="img" aria-label="Граф совместимости"></svg></div>
+        <div class="view split" id="v-compass"><svg id="compass" viewBox="0 0 520 470" role="img" aria-label="Кино-компас"></svg><div class="side" id="cSide"></div></div>
+        <div class="view split" id="v-cube"><svg id="cube" viewBox="0 0 520 470" role="img" aria-label="Куб вкусов" style="cursor:grab;touch-action:none"></svg><div class="side" id="kSide"></div></div>
+      </div>
+      <div class="plaque" id="plaque"></div>
+    </section>
+    <div class="right">
+      <section class="panel win"><div class="pp-wrap" id="poster"></div><div><div class="lbl" id="how"></div><div class="h" id="title"></div><div class="lbl" id="liked"></div></div></section>
+      <section class="panel people"><h2>Роли вечера</h2><div class="roles" id="roles"></div><div class="duo-line" id="duo"></div></section>
+      <section class="panel"><div class="thermo"><div class="t"><i id="th"></i></div><strong id="thv">0%</strong><p>Градусник согласия в финале</p></div></section>
+      <a class="btn-main" id="again" target="_top" href="#">Сыграть ещё раз</a>
+    </div>
+  </div>
+</div>
+<script src="/js/final-ui.js?v=20261210c"></script>
+<script src="/js/projector.js?v=20261210c"></script>
+<script src="/js/results-host.js?v=20261210c"></script>
+</body>
+</html>

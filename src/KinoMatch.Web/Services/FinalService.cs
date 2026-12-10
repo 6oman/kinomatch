@@ -208,13 +208,21 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
             nightId = room.Id, me = player, registered = people.FirstOrDefault(p => p.Id == player)?.UserId != null,
             liked = positive.Count(d => d.MovieId == winner),
             role = player is int own ? NightRoles.Get(roles.GetValueOrDefault(own).Role) : null,
-            roles = people.Select(p => new { p.Id, role = NightRoles.Get(roles.GetValueOrDefault(p.Id).Role).Name }),
+            roles = people.Select(p => NightRoles.Get(roles.GetValueOrDefault(p.Id).Role) is var r ? new { p.Id, role = r.Name, r.Emoji, r.Color } : null),
             achievements = awards.Select(a => new { emoji = a.Source, title = a.Excerpt }),
             twin = Match(personal.FirstOrDefault(), true),
             opposite = people.Count > 2 && personal.Count(p => p.Common >= 3) > 1 ? Match(personal.Last(p => p.Common >= 3), false) : null,
             pairs, radar, hasLikes = positive.Length > 0, rated = mine.Length,
             secondsPerCard = mine.Select(d => (d.Milliseconds ?? 0) / 1000d).DefaultIfEmpty().Average(),
-            lone = lone is null ? null : lookup.GetValueOrDefault(lone.MovieId), almost, debate
+            lone = lone is null ? null : lookup.GetValueOrDefault(lone.MovieId), almost, debate,
+            // Для итогов на ноутбуке: те же данные, что и у живого проектора (projector.js).
+            live = player == null ? new
+            {
+                participants = people.Select(p => RoomHub.Dto(p)), graph = StatsService.Pairs(people, log),
+                thermometer = 100 * (StatsService.Rank(deck, log).FirstOrDefault()?.Likes ?? 0) / Math.Max(1, people.Count),
+                taste = StatsService.Taste(people, deck, log), top = Array.Empty<object>(),
+                deckName = room.CollectionName ?? (room.DeckSource == "random" ? "Наугад" : "Своя колода")
+            } : null
         };
     }
 }

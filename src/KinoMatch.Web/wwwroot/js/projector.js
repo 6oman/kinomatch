@@ -8,6 +8,9 @@ const an = (values, duration, begin) => MOV ? `<animate attributeName="stop-colo
 const escape = parent.kmEsc;
 const av = (avatar, color) => `<div class="av" style="background:var(${color})"><img src="/avatars/${avatar}.svg" alt=""></div>`;
 let P = [], val = [], ax, deckName = '';
+// Итоги на ноутбуке (results-host.html) подключают этот же файл с data-final: смена вкладок раз в 8 с до первого клика.
+const FINAL = 'final' in document.body.dataset;
+let manual = false;
 let cur = 'graph', auto, deadline, duration, dirty = true, busy = false, snapshot;
 const AXES=[{id:"pop",a:"Мейнстрим",b:"Нишевое",how:"популярности"},{id:"mood",a:"Лёгкое",b:"Тяжёлое",how:"настроению"},{id:"era",a:"Классика",b:"Новинки",how:"году выпуска"},
 {id:"len",a:"Короткое",b:"Длинное",how:"длительности"},{id:"real",a:"Жизненное",b:"Фантазия",how:"реалистичности"},{id:"geo",a:"Наше",b:"Зарубежное",how:"стране"}];
@@ -141,12 +144,12 @@ function show(view) {
   $('legend').style.visibility = view === 'graph' ? 'visible' : 'hidden';
   plaque();
   clearTimeout(auto);
-  if (P.length >= 3) {
+  if (P.length >= 3 && !manual) {
     const views = ['graph', 'compass', 'cube'];
-    auto = setTimeout(() => show(views[(views.indexOf(cur) + 1) % views.length]), 15000);
+    auto = setTimeout(() => show(views[(views.indexOf(cur) + 1) % views.length]), FINAL ? 8000 : 15000);
   }
 }
-tabs.forEach((tab) => { tab.onclick = () => show(tab.dataset.v); });
+tabs.forEach((tab) => { tab.onclick = () => { manual = FINAL; show(tab.dataset.v); }; });
 document.addEventListener('keydown', (event) => {
   const tab = tabs[Number(event.key) - 1];
   if (tab && !tab.hidden) show(tab.dataset.v);
@@ -162,10 +165,10 @@ function render(data) {
   deckName = escape(data.deckName);
   tabs.slice(1).forEach((tab) => { tab.hidden = P.length < 3; });
   const likes = data.top.map((entry) => entry.likes);
-  $('podium').innerHTML = data.top.map((entry, i) => `<div class="place p${i + 1}"><div class="poster" style="background:var(--${entry.color})">${entry.poster ? `<img src="${escape(entry.poster)}" alt="" style="filter:blur(16px)">` : ''}<span>${i + 1}</span></div>
+  if ($('podium')) $('podium').innerHTML = data.top.map((entry, i) => `<div class="place p${i + 1}"><div class="poster" style="background:var(--${entry.color})">${entry.poster ? `<img src="${escape(entry.poster)}" alt="" style="filter:blur(16px)">` : ''}<span>${i + 1}</span></div>
     <div class="likes">♥ ${entry.likes}</div><div class="bar2"><i style="width:${100 * entry.likes / Math.max(1, P.length)}%"></i></div></div>`).join('');
   const gap = (data.top[0]?.points || 0) - (data.top[1]?.points || 0);
-  $('gap').textContent = likes.some(Boolean) ? gap ? `Лидер отрывается на ${gap} очк.` : 'Борьба за первое место: ничья' : 'Ждём первых оценок';
+  if ($('gap')) $('gap').textContent = likes.some(Boolean) ? gap ? `Лидер отрывается на ${gap} очк.` : 'Борьба за первое место: ничья' : 'Ждём первых оценок';
   $('th').style.width = data.thermometer + '%';
   $('thv').textContent = data.thermometer + '%';
   drawCompass();
@@ -188,6 +191,7 @@ async function refresh() {
   catch { dirty = true; }
   finally { busy = false; }
 }
+if (FINAL) { window.KMProjector = { render }; spin(); return; }
 window.KMScreen = {
   update(data) {
     document.querySelector('.code').textContent = data.code;

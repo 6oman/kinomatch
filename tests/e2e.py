@@ -319,7 +319,7 @@ with sync_playwright() as pw:
         story.locator("#next").click()
         story.locator("#next").click()
         expect(story.locator(".s3.on .st")).to_be_visible()
-    expect(finhost.frame_locator("iframe[title='Итоги вечера']").locator(".s1.on .h")).to_be_visible(timeout=20000)
+    expect(finhost.frame_locator("iframe[title='Итоги вечера']").locator("#title")).not_to_be_empty(timeout=20000)
     check("итоги открылись и на проекторе", True)
     check("один финальный голос от каждого телефона",
           psql(f"select count(*)=3 from revote_ballot v join room r on r.id=v.room_id where r.code='{fincode}'") == "t")
