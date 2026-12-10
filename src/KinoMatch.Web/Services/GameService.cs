@@ -98,7 +98,7 @@ public sealed class GameService(Db db, RoomRepo rooms, MovieRepo movies)
         if (nick.Length == 0) return Fail("Введи ник, чтобы войти", "nick");
         if (nick.Length > 16) return Fail("Ник — до 16 символов", "nick");
         var avatars = await AvatarsAsync();
-        color = Colors.Contains(color) ? color : "soda";
+        var avatarColor = color is not null && Colors.Contains(color) ? color : "soda";
 
         await using var conn = await db.OpenAsync();
         await using var tx = await conn.BeginTransactionAsync();
@@ -119,7 +119,7 @@ public sealed class GameService(Db db, RoomRepo rooms, MovieRepo movies)
         if (user?.AvatarId is int own && useOwnAvatar)
         {
             var holder = parts.FirstOrDefault(p => p.AvatarId == own);
-            if (holder == null) { target = own; color = user.AvatarColor; }
+            if (holder == null) { target = own; avatarColor = user.AvatarColor; }
             else if (holder.UserId == null)
             {
                 // гость занял зверька зарегистрированного — пересаживаем гостя на свободного
@@ -127,7 +127,7 @@ public sealed class GameService(Db db, RoomRepo rooms, MovieRepo movies)
                 var newId = free[RandomNumberGenerator.GetInt32(free.Count)]; // мест 16, участников < 16 → свободный есть
                 await rooms.SetAvatarAsync(conn, tx, holder.Id, newId);
                 bumped = (holder.Id, newId);
-                target = own; color = user.AvatarColor;
+                target = own; avatarColor = user.AvatarColor;
             }
             // иначе зверёк у другого зарегистрированного — на эту игру берём выбранного вручную
         }
@@ -139,7 +139,7 @@ public sealed class GameService(Db db, RoomRepo rooms, MovieRepo movies)
         int id;
         try
         {
-            id = await rooms.InsertParticipantAsync(conn, tx, room.Id, user?.Id, guestToken, nick, target, color);
+            id = await rooms.InsertParticipantAsync(conn, tx, room.Id, user?.Id, guestToken, nick, target, avatarColor);
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
         {
@@ -148,7 +148,7 @@ public sealed class GameService(Db db, RoomRepo rooms, MovieRepo movies)
         await tx.CommitAsync();
 
         var code2 = avatars.First(a => a.Id == target).Code;
-        return new JoinResult(new Participant(id, room.Id, user?.Id, guestToken, nick, target, code2, color, DateTime.UtcNow),
+        return new JoinResult(new Participant(id, room.Id, user?.Id, guestToken, nick, target, code2, avatarColor, DateTime.UtcNow),
             null, null, false, bumped);
 
         static JoinResult Fail(string msg, string kind) => new(null, msg, kind, false, null);

@@ -1,10 +1,10 @@
 """
-Сквозная проверка этапов 1–3 в headless Chrome (Playwright).
+Сквозная проверка этапов 1–6 в headless Chromium (Playwright).
 Запуск: приложение на http://localhost:5240, затем  python3 tests/e2e.py
 Скриншоты кладутся в tests/shots/.
 """
 import base64, os, re, shutil, subprocess, sys, time, uuid
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import Error, sync_playwright, expect
 
 BASE = os.environ.get("KM_BASE", "http://localhost:5240")
 SHOTS = os.path.join(os.path.dirname(__file__), "shots")
@@ -59,11 +59,52 @@ def join(browser, code, nick, ctx=None, pick_index=None):
     return c, p, errs
 
 
+def launch_browser(chromium, single_process=False):
+    options = {}
+    if single_process:
+        options["args"] = ["--single-process", "--in-process-gpu", "--disable-gpu",
+                           "--disable-crashpad-for-testing"]
+    custom_chrome = os.environ.get("KM_CHROME")
+    if custom_chrome:
+        return chromium.launch(executable_path=custom_chrome, **options)
+    try:
+        return chromium.launch(**options)
+    except Error as error:
+        if "Executable doesn't exist" not in str(error):
+            raise
+        system_chrome = shutil.which("google-chrome")
+        if not system_chrome and sys.platform == "darwin":
+            mac_chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+            if os.path.isfile(mac_chrome):
+                system_chrome = mac_chrome
+        if not system_chrome:
+            raise
+        return chromium.launch(executable_path=system_chrome, **options)
+
+
+class SeparateBrowsers:
+    """Один процесс Chromium на контекст для macOS с ограничением на Mach IPC."""
+
+    def __init__(self, chromium):
+        self.chromium = chromium
+        self.browsers = []
+
+    def new_context(self, **options):
+        browser = launch_browser(self.chromium, single_process=True)
+        self.browsers.append(browser)
+        return browser.new_context(**options)
+
+    def new_page(self, **options):
+        return self.new_context(**options).new_page()
+
+    def close(self):
+        for browser in self.browsers:
+            if browser.is_connected():
+                browser.close()
+
+
 with sync_playwright() as pw:
-    chrome = os.environ.get("KM_CHROME") or shutil.which("google-chrome")
-    if not chrome and sys.platform == "darwin":
-        chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    browser = pw.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
+    browser = SeparateBrowsers(pw.chromium) if os.environ.get("KM_CHROMIUM_SINGLE_PROCESS") == "1" else launch_browser(pw.chromium)
 
     # ---------- Этап 1 ----------
     ctx = browser.new_context(**DESK)

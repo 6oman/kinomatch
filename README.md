@@ -41,10 +41,11 @@ psql -h localhost -U kinomatch -d kinomatch -v ON_ERROR_STOP=1 -f db/schema.sql 
 ## Проверка
 
 ```bash
-pip install playwright   # нужен Chrome
-python3 tests/e2e.py     # приложение должно быть запущено
+python3 -m pip install playwright opencv-python
+python3 -m playwright install chromium
+python3 tests/e2e.py  # приложение должно быть запущено
 ```
-Скрипт проходит этапы 1–3: регистрация/вход, комната, два телефона по QR, хомяк, лимит тапов, пересадка гостя, старт, «16/16».
+Скрипт проверяет этапы 1–6, включая QR, игру трёх телефонов до итогов, каталог, сохранённые фильмы и правку в админке. Для установленного Google Chrome можно задать путь через `KM_CHROME`. Если macOS запрещает запуск многопроцессного Chromium с ошибкой `MachPortRendezvousServer`, запусти тест с `KM_CHROMIUM_SINGLE_PROCESS=1`. В этом режиме у каждого профиля свой экземпляр браузера.
 
 ## Структура
 ```
