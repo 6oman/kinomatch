@@ -46,7 +46,7 @@
       Object.assign($('.s1 .watch'), { hidden: false, href: 'https://www.kinopoisk.ru/index.php?kp_query=' + encodeURIComponent(`${movie.title} ${movie.year}`) });
     } else link.hidden = true;
     $('.s1 .facts').innerHTML = (movie ? fact(`${result.liked} из ${data.participants.length}`, data.outcome === 'full' ? 'лайкнули все' : 'лайкнули в раунде') : '') +
-      fact(ui.clock(data.seconds), 'длился раунд') + (movie?.imdb != null ? fact(ui.format(movie.imdb), 'IMDb') : '');
+      fact(ui.clock(data.results.played ?? data.seconds), 'длился раунд') + (movie?.imdb != null ? fact(ui.format(movie.imdb), 'IMDb') : '');
   }
 
   function compatibility(data, people) {
@@ -66,6 +66,60 @@
     const best = pairs[0];
     $('.s4 .facts').innerHTML = best ? fact(Math.round(pairs.reduce((sum, pair) => sum + pair.percent, 0) / pairs.length) + ' из 100', 'сплочённость компании') +
       fact(people.get(best.a).nick + ' и ' + people.get(best.b).nick, 'самая сыгранная пара') : '<p class="muted">Пока мало общих оценок.</p>';
+  }
+
+  // Аналитика компании (три слайда). Данные — result.company, считаются на сервере один раз.
+  function company(data, people, result) {
+    const c = result.company, hide = [];
+    const heat = (v) => v < 25 ? '#FFF5DD' : v < 50 ? '#FFE08A' : v < 75 ? '#FFB066' : '#E8412C';
+    const cell = (v, cls = '') => v == null ? `<div class="c none ${cls}">—</div>` : `<div class="c ${cls}" style="background:${heat(v)};color:${v >= 75 ? '#fff' : 'var(--ink)'}">${v}</div>`;
+    const rows = c.map.filter((row) => people.has(row.id));
+    if (rows.length < 2 || !c.genres.length) hide.push('sg');
+    else {
+      const n = c.genres.length;
+      $('#hm').style.gridTemplateColumns = `74px repeat(${n},1fr)`;
+      const avg = c.genres.map((_, k) => { const v = rows.map((r) => r.shares[k]).filter((x) => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; });
+      $('#hm').innerHTML = '<span></span>' + c.genres.map((g) => `<span class="gn">${ui.esc(g)}</span>`).join('') +
+        rows.map((r) => `<div class="who">${ui.avatar(people.get(r.id))}<span>${ui.esc(people.get(r.id).nick)}</span></div>` + r.shares.map((v) => cell(v)).join('')).join('') +
+        '<div class="who" style="font-weight:800">Все</div>' + avg.map((v) => cell(v, 'all')).join('');
+      $('#fav').innerHTML = rows.map((r) => {
+        const best = Math.max(...r.shares.map((v) => v ?? -1)), k = r.shares.indexOf(best);
+        return `<div>${ui.avatar(people.get(r.id))}<span>${ui.esc(people.get(r.id).nick)}<small>${best >= 0 ? `${ui.esc(c.genres[k])} · ${best}%` : 'мало оценок'}</small></span></div>`;
+      }).join('');
+      // «любят все» — жанр с самым высоким минимумом; «делит компанию» — с самым большим разбросом
+      const stats = c.genres.map((g, k) => { const v = rows.map((r) => r.shares[k]).filter((x) => x != null); return { g, min: Math.min(...v), spread: Math.max(...v) - Math.min(...v), n: v.length }; }).filter((x) => x.n >= 2);
+      const loved = [...stats].sort((a, b) => b.min - a.min)[0], split = [...stats].sort((a, b) => b.spread - a.spread)[0];
+      const cap = (t) => ui.esc(t[0].toUpperCase() + t.slice(1));
+      $('#hmNote').innerHTML = !loved ? '' : (loved.min >= 50 ? `<b>${cap(loved.g)}</b> нравится всем. ` : '') + (split && split.spread >= 50 ? `<b>${cap(split.g)}</b> делит компанию сильнее всего.` : '');
+    }
+    if (c.spectrum.length < 3) hide.push('ss');
+    else {
+      let zone = '', html = '';
+      c.spectrum.forEach((f) => {
+        const r = f.yes / f.total, z = r >= .75 ? 'Почти все за' : r > .25 ? 'Раскол' : 'Почти все против';
+        if (z !== zone) { zone = z; html += `<div class="zone">${z}</div>`; }
+        html += `<div class="f">${f.poster ? `<img class="ps" src="${ui.esc(f.poster)}" alt="" loading="lazy">` : `<i class="ps" style="--bg:var(--${f.color})"></i>`}
+          <div><div class="t">${ui.esc(f.title)}</div><div class="bar"><i style="width:${Math.round(r * 100)}%"></i></div></div>
+          <div class="s"><b>${f.yes}/${f.total}</b>${ui.format(f.seconds)} с</div></div>`;
+      });
+      $('#sp').innerHTML = html;
+      const slow = [...c.spectrum].sort((a, b) => b.seconds - a.seconds)[0];
+      $('#spNote').innerHTML = `Справа — сколько секунд в среднем думали над фильмом. Дольше всех — над «${ui.esc(slow.title)}».`;
+    }
+    $('#common').innerHTML = c.common.map((t) => `<span>${ui.esc(t)}</span>`).join('');
+    $('#uCommon').hidden = !c.common.length;
+    const almost = result.almost;
+    $('#uAlmost').hidden = !almost;
+    if (almost) {
+      $('#almost').innerHTML = `${almost.poster ? `<img class="pp" src="${ui.esc(almost.poster)}" alt="">` : `<i class="pp" style="--bg:var(--${almost.color})"></i>`}
+        <div><b>${ui.esc(almost.title)}</b><small>Не хватило одного «да» до полного мэтча</small></div>`;
+    }
+    const nums = [[c.year, 'средний год лайкнутых'], [c.minutes != null ? `${Math.floor(c.minutes / 60)} ч ${c.minutes % 60}` : null, 'средняя длина'], [c.rating != null ? ui.format(c.rating) : null, 'средняя оценка']]
+      .filter(([v]) => v != null);
+    $('#nums').innerHTML = nums.map(([v, t]) => `<div><b>${v}</b><small>${t}</small></div>`).join('');
+    $('#uNums').hidden = !nums.length;
+    if (!c.common.length && !almost && !nums.length) hide.push('su');
+    return hide;
   }
 
   function roleScreen(result, people) {
@@ -162,6 +216,7 @@
     compatibility(data, people);
     roleScreen(result, people);
     const host = result.me == null, hide = host ? ['s2', 's6'] : [];
+    if (result.company) hide.push(...company(data, people, result)); else hide.push('sg', 'ss', 'su');
     if (!otherFilms(result)) hide.push('s5');
     shown = slides.filter((slide) => !hide.some((name) => slide.classList.contains(name)));
     if (!host) tempo(result);

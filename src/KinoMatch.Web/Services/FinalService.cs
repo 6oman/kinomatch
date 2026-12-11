@@ -169,6 +169,51 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
             winnerMovie, outcome, outcome == "roulette" ? Leaders(candidates, ballots) : [], at, supporters, taps.Values.Sum(), details);
     }
 
+    /// <summary>
+    /// Аналитика компании для трёх слайдов итогов: карта «игрок × жанр», спектр фильмов от «все за» до «все против»
+    /// и что объединяет компанию. Считается один раз в конце вечера из тех же свайпов.
+    /// </summary>
+    private static object Company(List<Participant> people, List<MovieCard> deck, Decision[] scored)
+    {
+        var lookup = deck.ToDictionary(m => m.Id);
+        var active = people.Where(p => scored.Any(d => d.PlayerId == p.Id)).ToArray();
+        var genres = scored.SelectMany(d => lookup.TryGetValue(d.MovieId, out var f) ? f.Genres : [])
+            .GroupBy(g => g).OrderByDescending(g => g.Count()).Take(8).Select(g => g.Key).ToArray();
+        int? Share(int player, string genre)
+        {
+            var votes = scored.Where(d => d.PlayerId == player && lookup.TryGetValue(d.MovieId, out var f) && f.Genres.Contains(genre)).ToArray();
+            return votes.Length == 0 ? null : 100 * votes.Count(d => d.Positive) / votes.Length;
+        }
+        var map = active.Select(p => new { p.Id, shares = genres.Select(g => Share(p.Id, g)).ToArray() }).ToArray();
+
+        // Спектр: до 12 фильмов — самые единодушные «за», самые спорные и самые единодушные «против»
+        var films = deck.Select(m =>
+        {
+            var votes = scored.Where(d => d.MovieId == m.Id).ToArray();
+            return new { m.Id, m.Title, m.Poster, m.Color, yes = votes.Count(d => d.Positive), total = votes.Length,
+                seconds = votes.Select(d => (d.Milliseconds ?? 0) / 1000d).DefaultIfEmpty().Average() };
+        }).Where(f => f.total > 0).OrderByDescending(f => (double)f.yes / f.total).ThenBy(f => f.seconds).ToList();
+        var spectrum = films.Count <= 12 ? films
+            : films.Take(4).Concat(films.OrderBy(f => Math.Abs((double)f.yes / f.total - .5)).Take(4)).Concat(films.TakeLast(4))
+                .Distinct().OrderByDescending(f => (double)f.yes / f.total).ThenBy(f => f.seconds).ToList();
+
+        // Что объединяет: жанры и десятилетия, в которых что-то лайкнул каждый
+        var liked = scored.Where(d => d.Positive && lookup.ContainsKey(d.MovieId)).Select(d => (d.PlayerId, Film: lookup[d.MovieId])).ToArray();
+        bool Everyone(Func<MovieCard, bool> test) => active.Length > 1 && active.All(p => liked.Any(l => l.PlayerId == p.Id && test(l.Film)));
+        var common = genres.Where(g => Everyone(f => f.Genres.Contains(g)))
+            .Concat(liked.Select(l => l.Film.Year / 10 * 10).Distinct().Order().Where(dec => Everyone(f => f.Year / 10 * 10 == dec)).Select(dec => $"{dec}-е"))
+            .Take(6).ToArray();
+        var films2 = liked.Select(l => l.Film).ToArray();
+        decimal? score(MovieCard f) => f.Imdb ?? f.Kp ?? f.Tmdb;
+        return new
+        {
+            genres, map, spectrum, common,
+            year = films2.Length == 0 ? (int?)null : (int)Math.Round(films2.Average(f => f.Year)),
+            minutes = films2.Any(f => f.DurationMin != null) ? (int?)Math.Round(films2.Where(f => f.DurationMin != null).Average(f => (double)f.DurationMin!)) : null,
+            rating = films2.Any(f => score(f) != null) ? (double?)Math.Round((double)films2.Where(f => score(f) != null).Average(f => score(f)!.Value), 1) : null
+        };
+    }
+
     private static object Details(Room room, List<Participant> people, List<MovieCard> deck, List<Decision> log,
         int? winner, int? player, Dictionary<int, (int Frames, string? Role)> roles, Review[] awards)
     {
@@ -230,6 +275,10 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
             secondsPerCard = mine.Select(d => (d.Milliseconds ?? 0) / 1000d).DefaultIfEmpty().Average(),
             companySecondsPerCard = scored.Where(d => d.PlayerId != player).Select(d => (d.Milliseconds ?? 0) / 1000d).DefaultIfEmpty().Average(),
             lone = lone is null ? null : lookup.GetValueOrDefault(lone.MovieId), almost, debate,
+            company = Company(people, deck, scored),
+            // сколько реально шёл раунд (он мог закончиться раньше таймера): от первого показа карточки до конца раунда
+            played = log.Count == 0 ? room.SecondsTotal : Math.Clamp((int)Math.Round((log.Max(d => d.At) -
+                log.Min(d => d.At.AddMilliseconds(-(d.Milliseconds ?? 0)))).TotalSeconds), 1, room.SecondsTotal),
             // Те же данные, что у живого проектора (projector.js): итоги на ноутбуке и вкладки «Связи / Компас / Куб» на телефоне.
             live = new
             {

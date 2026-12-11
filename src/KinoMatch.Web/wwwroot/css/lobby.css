@@ -60,7 +60,7 @@ h1{font:800 26px/1.1 var(--display);letter-spacing:-.5px;margin:20px 0 6px}
 .qrline{display:flex;align-items:center;gap:8px}
 .qrbtn{width:34px;height:34px;display:grid;place-items:center;padding:0;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--line)}
 .qrbtn svg{width:20px;height:20px}
-.qrdlg{border:2.5px solid var(--line);border-radius:24px;padding:22px 20px;width:min(360px,calc(100vw - 28px));background:var(--paper);color:var(--ink);text-align:center;box-shadow:0 6px 0 var(--line)}
+.qrdlg{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100dvh - 24px);overflow:auto;border:2.5px solid var(--line);border-radius:24px;padding:22px 20px;width:min(360px,calc(100vw - 28px));background:var(--paper);color:var(--ink);text-align:center;box-shadow:0 6px 0 var(--line)}
 .qrdlg::backdrop{background:rgba(38,34,29,.5)}
 .qrdlg h2{font:800 24px var(--display);margin:0 0 4px}.qrdlg p{margin:0 0 12px;color:var(--ink-soft);font-size:14px}
 .qrdlg img{display:block;width:232px;height:232px;margin:0 auto 12px;border:2px solid var(--line);border-radius:14px;image-rendering:pixelated;background:#fff}

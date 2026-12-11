@@ -136,22 +136,13 @@ function plaque() {
 
 const tabs = [...document.querySelectorAll('.tabs button')];
 
-// Подсказка по аватару: мышь — при наведении, телефон — по касанию. Ник и что значит его место на схеме.
+// Подсказка по аватару: мышь — при наведении, телефон — по касанию. Только ник игрока.
 const tip = document.createElement('div');
 tip.className = 'tip'; tip.hidden = true; document.body.append(tip);
 function explain(key) {
   const kind = key[0], id = +key.slice(1);
-  if (kind === 'g') {
-    const me = snapshot.participants.find((p) => p.id === id);
-    const best = snapshot.graph.find((pair) => pair.a === id || pair.b === id);   // пары уже отсортированы по проценту
-    if (!me) return '';
-    if (!best) return `<b>${escape(me.nick)}</b>Пока мало общих оценок с остальными — связь появится после трёх общих фильмов`;
-    const other = snapshot.participants.find((p) => p.id === (best.a === id ? best.b : best.a));
-    return `<b>${escape(me.nick)}</b>Больше всего совпадает с ${escape(other.nick)}: ${best.percent}% одинаковых оценок по ${best.common} общим фильмам`;
-  }
-  // компас и куб: «a»-полюс оси — отрицательные значения (см. StatsService.Taste)
-  const sides = ax.slice(0, kind === 'k' ? 3 : 2).filter((a) => Math.abs(val[id][a.id]) >= .2).map((a) => `«${val[id][a.id] < 0 ? a.a : a.b}»`);
-  return `<b>${P[id][0]}</b>${sides.length ? 'Лайкал скорее ' + sides.join(', ') : 'Ровно посередине — как вся компания в среднем'}`;
+  if (kind === 'g') return escape(snapshot.participants.find((p) => p.id === id)?.nick || '');
+  return P[id]?.[0] || '';   // компас и куб: P[i][0] — уже экранированный ник
 }
 let tipTimer;
 function showTip(event) {
