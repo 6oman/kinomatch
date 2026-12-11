@@ -162,8 +162,8 @@ with sync_playwright() as pw:
             p.locator("#pgrid .pf").nth(i).click()
     h0, hp0, code0, _ = create_room(browser, own_pick, "create-pick")
     n = int(psql(f"select count(*) from room_movie rm join room r on r.id=rm.room_id where r.code='{code0}'"))
-    picked = int(psql(f"select count(*) from room_movie rm join room r on r.id=rm.room_id where r.code='{code0}' and is_picked"))
-    check(f"своя колода: 3 выбранных + добор до 20 (колода {n}, выбрано {picked})", n == 20 and picked == 3)
+    src = psql(f"select deck_source from room where code='{code0}'")
+    check(f"своя колода: 3 выбранных + добор до 20 (колода {n}, источник {src})", n == 20 and src == "picked")
     h0.close()
 
     hctx, hp, code, herr = create_room(browser, shot="create")

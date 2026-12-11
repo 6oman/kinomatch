@@ -20,7 +20,7 @@
     const movie = data.winner;
     $('poster').innerHTML = movie ? ui.poster(movie) : '';
     $('title').textContent = movie?.title || 'Ничего не зашло';
-    $('how').textContent = !movie ? 'Итоги вечера' : data.outcome === 'full' ? 'Полный мэтч — сегодня смотрим' : data.outcome === 'roulette' ? 'Решила рулетка' : 'Решили голосованием';
+    $('how').textContent = !movie ? 'Итоги вечера' : data.outcome === 'full' ? 'Полный мэтч — сегодня смотрим' : data.outcome === 'majority' ? 'Больше всех лайков — сегодня смотрим' : data.outcome === 'roulette' ? 'Решила рулетка' : 'Решили голосованием';
     $('liked').textContent = movie ? `${result.liked} из ${data.participants.length} лайкнули в раунде · раунд ${ui.clock(data.seconds)}` : 'Попробуйте другую колоду';
     $('roles').classList.toggle('two', result.roles.length > 5);
     $('roles').innerHTML = result.roles.map((entry) => {

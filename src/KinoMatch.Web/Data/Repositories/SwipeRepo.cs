@@ -31,6 +31,7 @@ public sealed class SwipeRepo(Db db)
     /// <summary>
     /// Если все игроки комнаты оценили всю колоду (пропуск не считается — пропущенные возвращаются),
     /// раунд заканчивается досрочно: ends_at = сейчас, дальше RoundClock подводит итог как по таймеру.
+    /// Считаются все участники: кто ещё не начал, тот не «вышел» — его ждём до таймера.
     /// </summary>
     public async Task<bool> EndIfAllDoneAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int room)
     {

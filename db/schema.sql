@@ -272,7 +272,7 @@ CREATE TABLE match_result (
   movie_id    int REFERENCES movie(id) ON DELETE SET NULL,
   matched_at  timestamptz NOT NULL DEFAULT now(),
   type        varchar(10) NOT NULL,
-  CONSTRAINT ck_match_result_type CHECK (type IN ('full', 'revote', 'roulette', 'none'))
+  CONSTRAINT ck_match_result_type CHECK (type IN ('full', 'majority', 'revote', 'roulette', 'none'))
 );
 
 -- тапы Хрумки в лобби (агрегат)

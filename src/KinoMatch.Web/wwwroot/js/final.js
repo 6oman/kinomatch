@@ -73,14 +73,14 @@
       return;
     }
     const people = new Map(data.participants.map((p) => [p.id, p]));
-    const text = data.outcome === 'full' ? 'Полный мэтч' : data.outcome === 'roulette' ? 'Рулетка' : 'Голосование';
+    const text = data.outcome === 'full' ? 'Полный мэтч' : data.outcome === 'majority' ? 'Больше всех лайков' : data.outcome === 'roulette' ? 'Рулетка' : 'Голосование';
     show('win', data.outcome === 'full' ? 'Мэтч!' : 'Решено', 'Попкорн в микроволновку');
     const facts = [[movie.year, 'год'], [movie.durationMin, 'минут'], [movie.imdb, 'IMDb'], [movie.kp, 'Кинопоиск']].filter(([value]) => value != null);
     $('s-win').innerHTML = ui.poster(movie).replace('</div>', '<span class="stamp">МЭТЧ!</span></div>') +
       `<div class="info"><div><div class="kick">Сегодня смотрим</div><h2>${ui.esc(movie.title)}</h2>
       <div class="facts">${facts.map(([value, name]) => `<div><b>${value === movie.year ? value : ui.format(value)}</b><span>${name}</span></div>`).join('')}</div></div>
       <div><div class="lbl">Как решили</div><div class="road"><span>Раунд ${ui.clock(data.seconds)}</span><i></i><span class="hot">${text}</span></div></div>
-      ${data.winnerSupporters.length ? `<div><div class="lbl">${data.outcome === 'full' ? 'Лайкнули фильм' : 'Голосовали за фильм'}</div><div class="yes" id="yes">${data.winnerSupporters.map((id) => ui.avatar(people.get(id))).join('')}</div></div>` : ''}
+      ${data.winnerSupporters.length ? `<div><div class="lbl">${data.outcome === 'full' || data.outcome === 'majority' ? 'Лайкнули фильм' : 'Голосовали за фильм'}</div><div class="yes" id="yes">${data.winnerSupporters.map((id) => ui.avatar(people.get(id))).join('')}</div></div>` : ''}
       <div class="next">Итоги вечера уже на ваших телефонах: близнецы, роли и карта вкусов</div>
       <button class="btn-main" type="button" data-results>Показать итоги</button></div>`;
     bindResults();

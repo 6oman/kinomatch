@@ -43,7 +43,7 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
         var choices = await final.GetChoicesAsync(conn, tx, id, bet);
         var known = choices.TryGetValue(player, out var selection);
         string? next = null;
-        if (saved && !bet && choices.Count == (await rooms.GetParticipantsAsync(conn, tx, id)).Count)
+        if (saved && !bet && choices.Count >= Active(await rooms.GetParticipantsAsync(conn, tx, id), await swipes.GetAsync(conn, tx, id)))
             next = await EndVotingAsync(conn, tx, room, choices);
         await tx.CommitAsync();
 
@@ -51,6 +51,10 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
         else if (saved) await hub.Clients.Group(RoomHub.Group(id)).SendAsync("BallotsUpdated");
         return known ? new { ok = true, pick = selection } : new { ok = false, error = "Выбери фильм из финала" };
     }
+
+    /// <summary>Сколько игроков реально играли — оценили хотя бы один фильм (не пропуск).</summary>
+    private static int Active(List<Participant> people, List<Decision> log) =>
+        Math.Max(1, people.Count(p => log.Any(d => d.PlayerId == p.Id && d.Kind != "Skip")));
 
     private async Task<string> StartVotingAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Room room)
     {
@@ -65,7 +69,8 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
         var deck = await movies.GetRoomCardsAsync(conn, tx, room.Id);
         var log = await swipes.GetAsync(conn, tx, room.Id);
         var positive = StatsService.Rank(deck, log).Where(m => m.Likes > 0).ToArray();
-        var full = positive.Where(m => m.Likes == people.Count).ToArray();
+        // «все» — только те, кто реально играл: зашёл и закрыл вкладку — не мешает полному мэтчу
+        var full = positive.Where(m => m.Likes == Active(people, log)).ToArray();
 
         if (full.Length == 1 || positive.Length == 0)
         {
@@ -74,6 +79,12 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
         }
 
         var candidates = (full.Length > 1 ? full : positive).Take(3).Select(m => m.Id).ToArray();
+        // Лайкнутый фильм всего один (но не всеми) — голосовать не из чего, он и побеждает
+        if (candidates.Length == 1)
+        {
+            await FinishAsync(conn, tx, room, candidates[0], "majority", people, deck, log);
+            return "Finished";
+        }
         await final.SaveCandidatesAsync(conn, tx, room.Id, candidates);
         await final.SetPhaseAsync(conn, tx, room.Id, "Betting", DateTime.UtcNow.AddSeconds(BetSeconds));
         return "Betting";
@@ -141,7 +152,7 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
             new Finalist(lookup[id], log.Count(d => d.MovieId == id && d.Positive),
                 showVotes ? byMovie[id].Count() : 0, showVotes ? byMovie[id].ToArray() : [])).ToArray();
         var winnerMovie = winner is int film ? lookup.GetValueOrDefault(film) : null;
-        var supporters = winner is not int win ? [] : outcome == "full"
+        var supporters = winner is not int win ? [] : outcome is "full" or "majority"
             ? log.Where(d => d.MovieId == win && d.Positive).Select(d => d.PlayerId).ToArray() : byMovie[win].ToArray();
         object? details = null;
         // Хосту (проектор) — общие итоги вечера без личных экранов.

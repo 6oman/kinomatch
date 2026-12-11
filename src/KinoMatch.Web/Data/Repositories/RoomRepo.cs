@@ -126,6 +126,23 @@ public sealed class RoomRepo(Db db)
         return (filters, r.GetFieldValue<int[]>(1));
     }
 
+    /// <summary>
+    /// Фильмы всех вечеров, которые этот браузер проводил как организатор: у него есть cookie km_host_{код} с токеном
+    /// каждой комнаты (живут сутки). Так «Сыграть ещё раз» не повторяет и позапрошлые вечера, без ссылки комнаты на комнату.
+    /// </summary>
+    public async Task<int[]> ShownToHostAsync(Guid[] hostTokens)
+    {
+        if (hostTokens.Length == 0) return [];
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd("""
+            SELECT DISTINCT rm.movie_id FROM room_movie rm JOIN room r ON r.id = rm.room_id WHERE r.host_token = ANY(@t)
+            """).P("t", hostTokens);
+        var ids = new List<int>();
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync()) ids.Add(r.GetInt32(0));
+        return ids.ToArray();
+    }
+
     public async Task<Room?> GetByIdAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, int id, bool forUpdate = false)
     {
         await using var cmd = conn.Cmd($"""

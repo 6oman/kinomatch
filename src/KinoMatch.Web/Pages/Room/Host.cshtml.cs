@@ -59,7 +59,10 @@ public class HostModel(RoomRepo rooms, IConfiguration cfg, GameService game, IHu
         var room = GameService.IsValidCode(code) ? await rooms.GetScreenRoomAsync(code, night, true) : null;
         if (room == null) return Redirect("/404?room=1");
         if (!Who.IsHost(HttpContext, room)) return Redirect($"/j/{room.Code}");
-        var (filters, shown) = await rooms.GetReplayDeckAsync(room.Id);
+        var (filters, lastNight) = await rooms.GetReplayDeckAsync(room.Id);
+        var tokens = Request.Cookies.Where(c => c.Key.StartsWith("km_host_"))
+            .Select(c => Guid.TryParse(c.Value, out var t) ? t : Guid.Empty).Where(t => t != Guid.Empty).ToArray();
+        var shown = lastNight.Union(await rooms.ShownToHostAsync(tokens)).ToArray();
         var req = room.DeckSource switch
         {
             "preset" => new DeckRequest("preset", room.CollectionId, null, [], "none", room.DeckSize, shown),

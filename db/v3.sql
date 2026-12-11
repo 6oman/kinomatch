@@ -82,10 +82,9 @@ BEGIN
             ALTER TABLE participant VALIDATE CONSTRAINT ck_participant_night_role;
         END IF;
     END IF;
-    -- тип итога: 'majority' (правило «большинство») так и не появилось
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_match_result_type')
-       AND NOT EXISTS (SELECT 1 FROM match_result WHERE type = 'majority') THEN
+    -- тип итога: full — лайкнули все, majority — единственный лайкнутый фильм, revote — голосование, roulette — рулетка
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_match_result_type') THEN
         ALTER TABLE match_result DROP CONSTRAINT IF EXISTS match_result_type_check;
-        ALTER TABLE match_result ADD CONSTRAINT ck_match_result_type CHECK (type IN ('full', 'revote', 'roulette', 'none'));
+        ALTER TABLE match_result ADD CONSTRAINT ck_match_result_type CHECK (type IN ('full', 'majority', 'revote', 'roulette', 'none'));
     END IF;
 END $$;
