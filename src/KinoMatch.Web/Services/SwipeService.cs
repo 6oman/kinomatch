@@ -55,6 +55,8 @@ public sealed class SwipeService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
                 codes.Add("streak5");
         }
         string[] earned = codes.Count == 0 ? [] : await swipes.AwardAsync(conn, tx, player, codes);
+        // этот игрок оценил всё — проверяем, не последний ли он; если да, раунд заканчивается раньше таймера
+        if (saved && state.Movie == null) await swipes.EndIfAllDoneAsync(conn, tx, roomId);
         await tx.CommitAsync();
         return new(true, state, Kindred: kindred, Achievements: earned);
     }

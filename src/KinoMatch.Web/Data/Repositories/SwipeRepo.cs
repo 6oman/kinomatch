@@ -28,6 +28,24 @@ public sealed class SwipeRepo(Db db)
         return await cmd.ExecuteScalarAsync() as int?;
     }
 
+    /// <summary>
+    /// Если все игроки комнаты оценили всю колоду (пропуск не считается — пропущенные возвращаются),
+    /// раунд заканчивается досрочно: ends_at = сейчас, дальше RoundClock подводит итог как по таймеру.
+    /// </summary>
+    public async Task<bool> EndIfAllDoneAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int room)
+    {
+        await using var cmd = conn.Cmd("""
+            UPDATE room SET ends_at = clock_timestamp()
+            WHERE id = @r AND status = 'Swiping' AND ends_at > clock_timestamp()
+              AND NOT EXISTS (
+                  SELECT 1 FROM participant p JOIN room_movie rm ON rm.room_id = p.room_id
+                  WHERE p.room_id = @r
+                    AND NOT EXISTS (SELECT 1 FROM swipe s WHERE s.participant_id = p.id AND s.movie_id = rm.movie_id
+                                    AND s.decision <> 'Skip'))
+            """, tx).P("r", room);
+        return await cmd.ExecuteNonQueryAsync() == 1;
+    }
+
     /// <summary>Постеры двух вероятных следующих карточек — для предзагрузки (порядок как в IssueAsync, без random).</summary>
     public async Task<string[]> NextPostersAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int room, int player, int current)
     {
