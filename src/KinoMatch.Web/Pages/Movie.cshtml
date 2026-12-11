@@ -47,6 +47,7 @@
       <div class="acts">
         <button class="act want" id="want" type="button" aria-pressed="@(Model.Status.Saved ? "true" : "false")">@(Model.Status.Saved ? "♥" : "♡") Хочу посмотреть</button>
         <a class="act play" href="/create?from=catalog&amp;picks=@film.Id">🍿 Сыграть с этим фильмом</a>
+        <a class="act" href="https://www.kinopoisk.ru/index.php?kp_query=@Uri.EscapeDataString($"{film.Title} {film.Year}")" target="_blank" rel="noopener">▶ Где посмотреть</a>
       </div>
     </div>
   </header>

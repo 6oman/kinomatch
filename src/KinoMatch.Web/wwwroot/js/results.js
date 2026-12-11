@@ -42,6 +42,8 @@
       $('.s1 .poster').outerHTML = ui.poster(movie, 'poster').replace('</div>', '<span class="stamp">МЭТЧ!</span></div>');
       link.href = '/movie/' + movie.id;
       link.target = '_top';
+      // «Где посмотреть»: поиск фильма на Кинопоиске — там видно, в каком онлайн-кинотеатре он есть
+      Object.assign($('.s1 .watch'), { hidden: false, href: 'https://www.kinopoisk.ru/index.php?kp_query=' + encodeURIComponent(`${movie.title} ${movie.year}`) });
     } else link.hidden = true;
     $('.s1 .facts').innerHTML = (movie ? fact(`${result.liked} из ${data.participants.length}`, data.outcome === 'full' ? 'лайкнули все' : 'лайкнули в раунде') : '') +
       fact(ui.clock(data.seconds), 'длился раунд') + (movie?.imdb != null ? fact(ui.format(movie.imdb), 'IMDb') : '');
