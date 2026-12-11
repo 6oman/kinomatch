@@ -111,3 +111,19 @@ FROM movie m
 LEFT JOIN swipe s ON s.movie_id = m.id
 WHERE NOT m.hidden AND m.deleted_at IS NULL
 GROUP BY m.id;
+
+-- Жанры из TMDB приходили с маленькой буквы («фантастика») и задваивали жанры из seed.sql («Фантастика»).
+-- Переносим фильмы на жанр с заглавной, удаляем копию, остальным ставим заглавную. Повторный запуск ничего не меняет.
+-- translate, а не upper(): upper зависит от локали базы и в локали C кириллицу не меняет.
+CREATE OR REPLACE FUNCTION pg_temp.cap(s text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT translate(left(s, 1), 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя', 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ') || substr(s, 2)
+$$;
+INSERT INTO movie_genre (movie_id, genre_id)
+SELECT mg.movie_id, big.id
+FROM movie_genre mg
+JOIN genre small ON small.id = mg.genre_id
+JOIN genre big ON big.name = pg_temp.cap(small.name) AND big.id <> small.id
+ON CONFLICT DO NOTHING;
+DELETE FROM genre small USING genre big
+WHERE big.name = pg_temp.cap(small.name) AND big.id <> small.id;
+UPDATE genre SET name = pg_temp.cap(name) WHERE name <> pg_temp.cap(name);

@@ -145,7 +145,7 @@ h1{font:800 26px/1.05 var(--display);letter-spacing:-.5px}
 <script>
 // ?m=lala — второй фильм для карточки в «Трёх шагах» на главной, чтобы не повторять «Интерстеллар» из первого экрана
 if(new URLSearchParams(location.search).get('m')==='lala'){
-  const set=(q,v)=>document.querySelector(q).innerHTML=v,dir='/movies/313369/';
+  const set=(q,v)=>document.querySelector(q).innerHTML=v,dir='/imported-movies/313369/';
   document.querySelectorAll('.shot img').forEach((im,i)=>{im.src=dir+(i<3?`still${i+1}.jpg`:'poster.jpg');im.style.cssText='';im.alt=i<3?`Кадр ${i+1} из фильма «Ла-Ла Ленд»`:'Постер'});
   set('.stickers','<span class="sticker">мелодрама</span><span class="sticker">драма</span>');
   set('.info h1','Ла-Ла Ленд');set('.sh-title b','Ла-Ла Ленд');set('.sh-title span','La La Land · 2016');

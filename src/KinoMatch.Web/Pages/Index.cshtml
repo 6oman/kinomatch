@@ -1,4 +1,6 @@
 @page
+@inject KinoMatch.Web.Data.Repositories.MovieRepo Movies
+@{ var movieCount = await Movies.CountVisibleAsync(); }
 @functions {
     Microsoft.AspNetCore.Html.IHtmlContent AccountLink(string? cls) =>
         new Microsoft.AspNetCore.Html.HtmlString(User.Identity?.IsAuthenticated == true
@@ -24,7 +26,7 @@
         <form class="join" id="join" novalidate><input id="code" maxlength="4" placeholder="KINO" autocomplete="off" aria-label="Код комнаты, 4 буквы"><button>Войти</button></form>
       </div>
       <p class="err" id="err" role="alert"></p>
-      <div class="fact" data-enter="3"><div><b>2:00</b>на всю колоду</div><div><b>200</b>фильмов в каталоге</div><div><b>0 ₽</b>и без регистрации</div></div>
+      <div class="fact" data-enter="3"><div><b>2:00</b>на всю колоду</div><div><b>@movieCount</b>фильмов в каталоге</div><div><b>0 ₽</b>и без регистрации</div></div>
     </div>
     <div class="scene" data-enter="4" aria-hidden="true">
       <div class="tv"><iframe class="frame" src="/demo/host-v2.html?v=graph" tabindex="-1" title=""></iframe></div>

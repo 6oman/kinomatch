@@ -24,7 +24,7 @@ public class CatalogModel(MovieRepo movies, WatchlistRepo lists, SearchRepo sear
                 m.Id, m.Title, m.OriginalTitle, m.Year, m.DurationMin, m.Genres, m.AgeRating, m.Poster, m.Color,
                 m.Directors, m.Cast, rating = Math.Max(m.Tmdb ?? 0, Math.Max(m.Imdb ?? 0, m.Kp ?? 0))
             }),
-            genres = await movies.GetGenresAsync(), saved, signedIn = user != null
+            genres = await movies.GetGenresAsync(visibleOnly: true), saved, signedIn = user != null
         };
     }
 

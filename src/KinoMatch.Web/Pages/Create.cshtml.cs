@@ -22,7 +22,7 @@ public class CreateModel(MovieRepo movies, GameService game, DeckRepo decks) : P
         string? fill, string? picks, int? collection, string? mode)
     {
         var collections = await movies.GetCollectionsAsync();
-        var genres = await movies.GetGenresAsync();
+        var genres = await movies.GetGenresAsync(visibleOnly: true);
         var size = s >= 0 && s < GameService.DeckSizes.Length ? GameService.DeckSizes[s] : 20;
         var filters = new DeckFilters(g.Where(i => i >= 0 && i < genres.Count).Select(i => genres[i].Id).ToArray(), y, l, r, a);
         var pickedIds = (picks ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
@@ -70,7 +70,7 @@ public class CreateModel(MovieRepo movies, GameService game, DeckRepo decks) : P
             {
                 c.Id, c.Name, c.Color, c.Count, fan = c.Fan.Select(m => Lite(m, true)), extra = c.Extra.Select(m => Lite(m, true))
             }),
-            genres = await movies.GetGenresAsync(),
+            genres = await movies.GetGenresAsync(visibleOnly: true),
             randomMinRating = MovieRepo.RandomMinRating,
             error
         };

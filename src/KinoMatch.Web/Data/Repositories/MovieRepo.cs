@@ -86,6 +86,14 @@ public sealed class MovieRepo(Db db)
     public async Task<MovieCard?> GetCardAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int id) =>
         (await ReadCardsAsync(conn, tx, " WHERE m.id = @id", id)).SingleOrDefault();
 
+    /// <summary>Сколько фильмов видно в каталоге — для главной.</summary>
+    public async Task<int> CountVisibleAsync()
+    {
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd($"SELECT count(*)::int FROM movie m{Visible}");
+        return (int)(await cmd.ExecuteScalarAsync())!;
+    }
+
     public async Task<List<MovieCard>> GetCardsAsync(bool admin)
     {
         await using var conn = await db.OpenAsync();
@@ -127,10 +135,14 @@ public sealed class MovieRepo(Db db)
         decimal? Decimal(int i) => reader.IsDBNull(i) ? null : reader.GetDecimal(i);
     }
 
-    public async Task<List<Genre>> GetGenresAsync()
+    /// <summary>Жанры. visibleOnly — только жанры, у которых есть фильм не скрытый и не удалённый (каталог, создание комнаты); админке нужны все.</summary>
+    public async Task<List<Genre>> GetGenresAsync(bool visibleOnly = false)
     {
         await using var conn = await db.OpenAsync();
-        await using var cmd = conn.Cmd("SELECT id, name FROM genre ORDER BY id");
+        await using var cmd = conn.Cmd("SELECT g.id, g.name FROM genre g" + (visibleOnly ? """
+             WHERE EXISTS (SELECT 1 FROM movie_genre mg JOIN movie m ON m.id = mg.movie_id
+                           WHERE mg.genre_id = g.id AND NOT m.hidden AND m.deleted_at IS NULL)
+            """ : "") + " ORDER BY g.id");
         await using var r = await cmd.ExecuteReaderAsync();
         var list = new List<Genre>();
         while (await r.ReadAsync()) list.Add(new Genre(r.GetInt16(0), r.GetString(1)));

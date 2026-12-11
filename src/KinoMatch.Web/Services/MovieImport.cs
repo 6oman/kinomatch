@@ -94,7 +94,9 @@ public sealed class MovieImport(MovieImportRepo repo, ILogger<MovieImport> logge
         var synopsis = Clean(input.Synopsis, 60000);
         var words = (Clean(input.Logline, 300) ?? synopsis?.Split('.', '!', '?')[0] ?? "")
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(10);
-        var genres = (input.Genres ?? []).Select(genre => Clean(genre, 40)).OfType<string>().Distinct().ToArray();
+        // TMDB отдаёт «фантастика», а в seed.sql «Фантастика»: без заглавной буквы жанр задваивался
+        var genres = (input.Genres ?? []).Select(genre => Clean(genre, 40)).OfType<string>()
+            .Select(genre => char.ToUpperInvariant(genre[0]) + genre[1..]).Distinct().ToArray();
         var countries = (input.Countries ?? []).Select(country => Clean(country, 80)).OfType<string>().Distinct();
         var ratings = input.Ratings;
         return new(input.TmdbId, Clean(input.ImdbId, 24), title, Clean(input.OriginalTitle, 200), input.Year,
