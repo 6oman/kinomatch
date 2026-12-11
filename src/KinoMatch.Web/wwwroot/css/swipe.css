@@ -147,3 +147,8 @@ h1{font:800 26px/1.05 var(--display);letter-spacing:-.5px}
 .actions .skip.out{transform:translate(0,-50%);opacity:1;pointer-events:auto}
 @media (min-width:700px){.screen{max-width:560px}.stack{margin:14px 0 16px}}
 @media (prefers-reduced-motion:reduce){.actions,.actions .skip{transition:none}}
+.sheet .vote{position:relative}
+.sheet .vote .skip{position:absolute;left:12px;bottom:100%;margin-bottom:10px;min-height:0;padding:6px 12px;font-size:13px;color:var(--ink-soft);border-color:var(--ink-soft);box-shadow:0 2px 0 var(--ink-soft);
+  transform:translateY(14px);opacity:0;pointer-events:none;transition:transform .4s cubic-bezier(.3,1.4,.5,1),opacity .25s}
+.sheet .vote .skip.out{transform:none;opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.sheet .vote .skip{transition:none}}

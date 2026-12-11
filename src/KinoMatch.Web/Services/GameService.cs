@@ -83,9 +83,8 @@ public sealed class GameService(Db db, RoomRepo rooms, MovieRepo movies)
         {
             var code = NewCode();
             var id = await rooms.CreateAsync(code, token, hostUserId, source, source == "preset" ? req.CollectionId : null,
-                source == "picked" ? (req.FillMode is "rand" or "filters" ? req.FillMode : "none") : "none",
                 source is "filters" || (source == "picked" && req.FillMode == "filters") ? req.Filters : null,
-                seconds, deck, picked.ToHashSet());
+                seconds, deck);
             if (id != null) return new CreateResult(code, token, null);
         }
         return new CreateResult(null, Guid.Empty, "Не удалось подобрать свободный код, попробуй ещё раз");

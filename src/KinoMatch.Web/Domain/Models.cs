@@ -1,6 +1,6 @@
 namespace KinoMatch.Web.Domain;
 
-public record Avatar(int Id, string Code, string Name, string SvgPath);
+public record Avatar(int Id, string Code, string Name);
 
 public record Genre(int Id, string Name);
 
@@ -24,7 +24,7 @@ public record DeckFilters(int[] Genres, int[] Years, int Len, int Rate, int Age)
     public static DeckFilters Any => new([], [], 2, 0, 4);
 }
 
-public record Room(int Id, string Code, Guid HostToken, string Status, string Mode, string DeckSource,
+public record Room(int Id, string Code, Guid HostToken, string Status, string DeckSource,
     int? CollectionId, string? CollectionName, int DeckSize, int SecondsTotal,
     DateTime CreatedAt, DateTime? EndsAt);
 

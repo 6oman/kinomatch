@@ -4,13 +4,13 @@
 
 INSERT INTO role (id, name) VALUES (1, 'User'), (2, 'Admin');
 
-INSERT INTO avatar (id, code, name, svg_path) VALUES
- (1,'cat','Кот','/avatars/cat.svg'), (2,'dog','Пёс','/avatars/dog.svg'), (3,'fox','Лисёнок','/avatars/fox.svg'),
- (4,'panda','Панда','/avatars/panda.svg'), (5,'raccoon','Енот','/avatars/raccoon.svg'), (6,'rabbit','Заяц','/avatars/rabbit.svg'),
- (7,'bear','Мишка','/avatars/bear.svg'), (8,'owl','Сова','/avatars/owl.svg'), (9,'frog','Лягушка','/avatars/frog.svg'),
- (10,'penguin','Пингвин','/avatars/penguin.svg'), (11,'tiger','Тигр','/avatars/tiger.svg'), (12,'koala','Коала','/avatars/koala.svg'),
- (13,'pig','Свинка','/avatars/pig.svg'), (14,'avocado','Авокадо','/avatars/avocado.svg'), (15,'strawberry','Клубника','/avatars/strawberry.svg'),
- (16,'popcorn','Попкорн','/avatars/popcorn.svg');
+INSERT INTO avatar (id, code, name) VALUES
+ (1,'cat','Кот'), (2,'dog','Пёс'), (3,'fox','Лисёнок'),
+ (4,'panda','Панда'), (5,'raccoon','Енот'), (6,'rabbit','Заяц'),
+ (7,'bear','Мишка'), (8,'owl','Сова'), (9,'frog','Лягушка'),
+ (10,'penguin','Пингвин'), (11,'tiger','Тигр'), (12,'koala','Коала'),
+ (13,'pig','Свинка'), (14,'avocado','Авокадо'), (15,'strawberry','Клубника'),
+ (16,'popcorn','Попкорн');
 
 INSERT INTO genre (id, name) VALUES
  (1,'Фантастика'),(2,'Комедия'),(3,'Драма'),(4,'Триллер'),(5,'Ужасы'),

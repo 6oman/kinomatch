@@ -69,8 +69,8 @@ public sealed class UserRepo(Db db)
             await cmd.ExecuteNonQueryAsync();
 
         await using (var cmd = conn.Cmd("""
-            INSERT INTO user_list (user_id, name, is_system) VALUES (@u, 'Хочу посмотреть', true), (@u, 'Любимое', true)
-            """, tx).P("u", userId))
+            INSERT INTO user_list (user_id, name, is_system) VALUES (@u, @want, true), (@u, @seen, true)
+            """, tx).P("u", userId).P("want", WatchlistRepo.Want).P("seen", WatchlistRepo.Seen))
             await cmd.ExecuteNonQueryAsync();
 
         if (guestToken is { } gt)

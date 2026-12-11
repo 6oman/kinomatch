@@ -8,14 +8,14 @@ namespace KinoMatch.Web.Data.Repositories;
 public sealed class RoomRepo(Db db)
 {
     private const string RoomCols = """
-        r.id, r.code, r.host_token, r.status, r.mode, r.deck_source, r.collection_id, c.name AS collection_name,
+        r.id, r.code, r.host_token, r.status, r.deck_source, r.collection_id, c.name AS collection_name,
         (SELECT count(*) FROM room_movie rm WHERE rm.room_id = r.id)::int AS deck, r.seconds_total, r.created_at, r.ends_at
         """;
 
     private static Room ReadRoom(NpgsqlDataReader r) => new(
-        r.GetInt32(0), r.GetString(1), r.GetGuid(2), r.GetString(3), r.GetString(4), r.GetString(5),
-        r.IsDBNull(6) ? null : r.GetInt32(6), r.IsDBNull(7) ? null : r.GetString(7), r.GetInt32(8), r.GetInt16(9),
-        r.GetDateTime(10), r.IsDBNull(11) ? null : r.GetDateTime(11));
+        r.GetInt32(0), r.GetString(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+        r.IsDBNull(5) ? null : r.GetInt32(5), r.IsDBNull(6) ? null : r.GetString(6), r.GetInt32(7), r.GetInt16(8),
+        r.GetDateTime(9), r.IsDBNull(10) ? null : r.GetDateTime(10));
 
     private const string PartCols = """
         p.id, p.room_id, p.user_id, p.guest_token, p.nickname, p.avatar_id, a.code, p.avatar_color, p.joined_at
@@ -28,10 +28,10 @@ public sealed class RoomRepo(Db db)
     public async Task<List<Avatar>> GetAvatarsAsync()
     {
         await using var conn = await db.OpenAsync();
-        await using var cmd = conn.Cmd("SELECT id, code, name, svg_path FROM avatar ORDER BY id");
+        await using var cmd = conn.Cmd("SELECT id, code, name FROM avatar ORDER BY id");
         await using var r = await cmd.ExecuteReaderAsync();
         var list = new List<Avatar>();
-        while (await r.ReadAsync()) list.Add(new Avatar(r.GetInt16(0), r.GetString(1), r.GetString(2), r.GetString(3)));
+        while (await r.ReadAsync()) list.Add(new Avatar(r.GetInt16(0), r.GetString(1), r.GetString(2)));
         return list;
     }
 
@@ -45,7 +45,7 @@ public sealed class RoomRepo(Db db)
 
     /// <summary>Создаёт комнату и её колоду в одной транзакции. null — код уже занят активной комнатой.</summary>
     public async Task<int?> CreateAsync(string code, Guid hostToken, int? hostUserId, string deckSource, int? collectionId,
-        string fillMode, DeckFilters? filters, int secondsTotal, IReadOnlyList<int> movieIds, ISet<int> picked)
+        DeckFilters? filters, int secondsTotal, IReadOnlyList<int> movieIds)
     {
         await using var conn = await db.OpenAsync();
         await using var tx = await conn.BeginTransactionAsync();
@@ -53,11 +53,11 @@ public sealed class RoomRepo(Db db)
         try
         {
             await using var cmd = conn.Cmd("""
-                INSERT INTO room (code, host_user_id, host_token, mode, deck_source, collection_id, fill_mode, filters, deck_size, seconds_total)
-                VALUES (@code, @hu, @ht, 'tv', @src, @col, @fill, @f, @n, @t) RETURNING id
+                INSERT INTO room (code, host_user_id, host_token, deck_source, collection_id, filters, deck_size, seconds_total)
+                VALUES (@code, @hu, @ht, @src, @col, @f, @n, @t) RETURNING id
                 """, tx)
                 .P("code", code).P("hu", hostUserId).P("ht", hostToken).P("src", deckSource).P("col", collectionId)
-                .P("fill", fillMode).P("n", (short)movieIds.Count).P("t", (short)secondsTotal);
+                .P("n", (short)movieIds.Count).P("t", (short)secondsTotal);
             cmd.Parameters.Add(new NpgsqlParameter("f", NpgsqlDbType.Jsonb)
                 { Value = filters == null ? DBNull.Value : JsonSerializer.Serialize(filters) });
             roomId = (int)(await cmd.ExecuteScalarAsync())!;
@@ -69,10 +69,10 @@ public sealed class RoomRepo(Db db)
         }
 
         await using (var cmd = conn.Cmd("""
-            INSERT INTO room_movie (room_id, movie_id, position, is_picked)
-            SELECT @r, m.id, m.pos::smallint, m.id = ANY(@picked)
+            INSERT INTO room_movie (room_id, movie_id, position)
+            SELECT @r, m.id, m.pos::smallint
             FROM unnest(@ids) WITH ORDINALITY AS m(id, pos)
-            """, tx).P("r", roomId).P("ids", movieIds.ToArray()).P("picked", picked.ToArray()))
+            """, tx).P("r", roomId).P("ids", movieIds.ToArray()))
             await cmd.ExecuteNonQueryAsync();
 
         await tx.CommitAsync();

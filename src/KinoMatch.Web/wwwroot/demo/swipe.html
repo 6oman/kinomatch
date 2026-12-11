@@ -143,6 +143,20 @@ h1{font:800 26px/1.05 var(--display);letter-spacing:-.5px}
   </div>
 </main>
 <script>
+// ?m=lala — второй фильм для карточки в «Трёх шагах» на главной, чтобы не повторять «Интерстеллар» из первого экрана
+if(new URLSearchParams(location.search).get('m')==='lala'){
+  const set=(q,v)=>document.querySelector(q).innerHTML=v,dir='/movies/313369/';
+  document.querySelectorAll('.shot img').forEach((im,i)=>{im.src=dir+(i<3?`still${i+1}.jpg`:'poster.jpg');im.style.cssText='';im.alt=i<3?`Кадр ${i+1} из фильма «Ла-Ла Ленд»`:'Постер'});
+  set('.stickers','<span class="sticker">мелодрама</span><span class="sticker">драма</span>');
+  set('.info h1','Ла-Ла Ленд');set('.sh-title b','Ла-Ла Ленд');set('.sh-title span','La La Land · 2016');
+  set('.facts','<span>2016</span><span>2 ч 9 мин</span><span class="score">IMDb 8,0</span><span class="score">КП 8,1</span>');
+  set('.logline','Джазовый пианист и начинающая актриса влюбляются в Лос-Анджелесе, где мечта стоит дорого.');
+  set('.syn','История любви начинающей актрисы, которая между прослушиваниями варит кофе звёздам, и джазового пианиста, подрабатывающего в барах. Успех приходит к обоим — и начинает испытывать их на прочность.');
+  set('.people','<span class="dir">Дэмьен Шазелл</span><span>Райан Гослинг</span><span>Эмма Стоун</span><span>Джон Ледженд</span>');
+  set('.ratings','<div><b>8,0</b><small>IMDb</small></div><div><b>8,1</b><small>Кинопоиск</small></div><div><b>91%</b><small>Rotten T.</small></div><div><b>94</b><small>Metacritic</small></div>');
+}
+</script>
+<script>
 const card=document.getElementById('card'),Y=document.getElementById('sYes'),N=document.getElementById('sNo'),S=document.getElementById('sSup');
 const imgs=[...document.querySelectorAll('.shot img')],segs=[...document.querySelectorAll('#frames span')];
 let f=0,x0=null,y0=0,dx=0,dy=0;
