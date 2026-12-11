@@ -132,7 +132,8 @@ const NAMES={"Мейнстрим|Лёгкое":"Попкорн","Нишевое|
 const nameOf=(x,y)=>NAMES[x+"|"+y]||NAMES[y+"|"+x]||`${x} + ${y.toLowerCase()}`;
 const val=P.map((_,i)=>{const c=i%3;return Object.fromEntries(AXES.map((a,k)=>[a.id,Math.max(-.9,Math.min(.9,((k+c)%3-1)*.55+(Math.random()-.5)*.6))]))});
 let deck="sci", ax=[];
-function pickAxes(){const v=DECKS[deck].v;ax=[...AXES].sort((a,b)=>v[b.id]-v[a.id]).slice(0,3)}
+// вертикальная ось куба (ax[1]) — всегда «Классика ↔ Новинки»: жёлтый пол куба = классика, как на настоящем проекторе
+function pickAxes(){const v=DECKS[deck].v,era=AXES.find(a=>a.id==="era");ax=[...AXES].filter(a=>a!==era).sort((a,b)=>v[b.id]-v[a.id]).slice(0,2);ax.splice(1,0,era)}
 const QC=["#FFC23A","#9ED9C0","#FF8A76","#8EC5FF"];
 
 /* ---------- граф ---------- */

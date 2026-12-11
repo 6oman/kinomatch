@@ -9,8 +9,12 @@ public static class StatsService
     public static MovieScore[] Rank(IEnumerable<MovieCard> movies, IReadOnlyCollection<Decision> decisions)
     {
         var votes = decisions.Where(d => d.Positive).ToLookup(d => d.MovieId);
+        var dislikes = decisions.Where(d => d.Kind == "Dislike").ToLookup(d => d.MovieId);
+        // Равные очки: больше суперлайков → меньше дизлайков → быстрее лайкали (среднее время решения) → порядок в колоде
+        double speed(int id) => votes[id].Select(d => d.Milliseconds ?? int.MaxValue).DefaultIfEmpty(int.MaxValue).Average();
         return movies.Select(m => new MovieScore(m.Id, m.Color, m.Poster, votes[m.Id].Count(), votes[m.Id].Count(d => d.Kind == "Super")))
-            .OrderByDescending(m => m.Points).ThenByDescending(m => m.Supers).ToArray();
+            .OrderByDescending(m => m.Points).ThenByDescending(m => m.Supers)
+            .ThenBy(m => dislikes[m.Id].Count()).ThenBy(m => speed(m.Id)).ToArray();
     }
 
     public static List<PairScore> Pairs(IReadOnlyList<Participant> people, IReadOnlyCollection<Decision> decisions, int minCommon = 3)
