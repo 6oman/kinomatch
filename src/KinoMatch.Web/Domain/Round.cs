@@ -19,7 +19,9 @@ public record Decision(int PlayerId, int MovieId, string Kind, int? Milliseconds
 }
 
 public record CardState(MovieCard? Movie, int Rated, int SupersLeft, int DeckSize, DateTime? EndsAt, string[]? Next = null);
-public record SwipeResponse(bool Ok, CardState? State, string? Error = null, bool Kindred = false, string[]? Achievements = null);
+/// <summary>Partners — игроки, которые лайкнули этот фильм раньше (им тоже уходит «единомышленник»); NewPartners — кому ачивка выдана впервые.</summary>
+public record SwipeResponse(bool Ok, CardState? State, string? Error = null, bool Kindred = false, string[]? Achievements = null,
+    int[]? Partners = null, int[]? NewPartners = null);
 
 public record NightSummary(int Id, string Code, DateTime JoinedAt, string Nick, string AvatarCode, string Color,
     int Rated, int? MovieId, string? Title, string? Poster, string? Role, string Status);

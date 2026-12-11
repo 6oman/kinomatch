@@ -123,11 +123,6 @@ label{position:relative}
 @media (min-width:600px) and (max-width:959px){.screen{max-width:640px}}
 @media (min-width:960px) and (max-height:700px){.stack{height:140px}.stack>*{width:70px;margin-left:-35px}.preview b{margin-top:8px}}
 
-/* дополнение: режим «Играю с телефона» заморожен до следующей версии (TZ §21) */
-.mode.soon{cursor:not-allowed;opacity:.6;box-shadow:0 2px 0 var(--line);transform:translateY(2px)}
-.soon-tag{display:inline-block;vertical-align:middle;margin-left:4px;font:600 11px var(--text);font-style:normal;padding:2px 8px;border:1.5px solid var(--line);border-radius:var(--r-pill);background:var(--corn)}
 
-/* телефон: комнату создают с большого экрана, здесь — заглушка */
-.phone-stub{display:none}
-.phone-stub .btn-main{display:grid;place-items:center;text-decoration:none;margin-top:24px}
-@media (max-width:899px){.phone-stub{display:flex;gap:12px}#form{display:none}}
+
+.sr:disabled+.mode{cursor:not-allowed;opacity:.55}

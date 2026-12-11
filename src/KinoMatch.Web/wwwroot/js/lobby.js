@@ -49,4 +49,12 @@ KMHub.connect(KM.code,{
   NextRoom:code=>{KMRound.nextRoom=code;KMRound.event('NextRoom',code)}
 },s=>{if(!s.ok){location.href='/404?room=1';return}KMRound.phase(s.status);P=s.participants;newId=null;all=s.tapsTotal+pending;mine=s.tapsMine+pending;show();render();
   if(s.status==='Swiping'&&s.endsAt)started(s.endsAt);KMRound.refresh()},KM.night)
-.then(conn=>{KMRound.connect(conn,false);KMRound.refresh();setInterval(()=>{if(pending>0&&conn.state==='Connected'){const n=pending;pending=0;conn.invoke('TapHamster',n).catch(()=>pending+=n)}},250)});
+.then(conn=>{KMRound.connect(conn,false);
+  if(KM.organizer){const st=$('start');st.onclick=async()=>{st.disabled=true;st.textContent='Поехали!';
+    try{const r=await conn.invoke('StartGame');if(!r.ok){$('hint').textContent=r.error;st.disabled=false;st.textContent='Старт'}}
+    catch{$('hint').textContent='Нет связи — попробуй ещё раз';st.disabled=false;st.textContent='Старт'}}}KMRound.refresh();setInterval(()=>{if(pending>0&&conn.state==='Connected'){const n=pending;pending=0;conn.invoke('TapHamster',n).catch(()=>pending+=n)}},250)});
+
+// QR-код комнаты у каждого игрока: картинка загружается только при первом открытии
+$('qrbtn').onclick=()=>{const img=$('qrimg');if(!img.src)img.src=`/room/${encodeURIComponent(KM.code)}?handler=Qr`;$('qrdlg').showModal()};
+$('qrclose').onclick=()=>$('qrdlg').close();
+KMRound.organizer=!!KM.organizer;

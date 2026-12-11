@@ -55,3 +55,17 @@ h1{font:800 26px/1.1 var(--display);letter-spacing:-.5px;margin:20px 0 6px}
 .started .soon{display:flex}.started .arena,.started .people,.started h1,.started .sub{display:none}
 .soon b{font:800 64px/1 var(--display);color:var(--ketchup);-webkit-text-stroke:2.5px var(--ink);paint-order:stroke;font-variant-numeric:tabular-nums}
 .soon h2{font:800 26px/1.1 var(--display)}.soon p{color:var(--ink-soft);line-height:1.4}
+
+/* QR у каждого игрока и «Старт» у организатора, который играет с телефона */
+.qrline{display:flex;align-items:center;gap:8px}
+.qrbtn{width:34px;height:34px;display:grid;place-items:center;padding:0;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--line)}
+.qrbtn svg{width:20px;height:20px}
+.qrdlg{border:2.5px solid var(--line);border-radius:24px;padding:22px 20px;width:min(360px,calc(100vw - 28px));background:var(--paper);color:var(--ink);text-align:center;box-shadow:0 6px 0 var(--line)}
+.qrdlg::backdrop{background:rgba(38,34,29,.5)}
+.qrdlg h2{font:800 24px var(--display);margin:0 0 4px}.qrdlg p{margin:0 0 12px;color:var(--ink-soft);font-size:14px}
+.qrdlg img{display:block;width:232px;height:232px;margin:0 auto 12px;border:2px solid var(--line);border-radius:14px;image-rendering:pixelated;background:#fff}
+.qrdlg .tiles{display:flex;justify-content:center;gap:6px;margin-bottom:8px}
+.qrdlg .tiles span{width:44px;height:52px;display:grid;place-items:center;font:800 26px var(--display);border:2px solid var(--line);border-radius:10px;background:var(--corn)}
+.qrdlg .or b{color:var(--ink)}
+.startbar{position:sticky;bottom:0;margin-top:14px;padding-top:8px;background:linear-gradient(transparent,var(--butter) 30%)}
+.startbar .hint{min-height:1.2em;margin:6px 0 0;text-align:center;font-size:13px;color:var(--ink-soft)}

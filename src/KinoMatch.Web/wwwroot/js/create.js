@@ -54,7 +54,7 @@ function update(){
   $('meter').classList.toggle('warn',n*6<60&&n>0);if(n*6<60&&n>0)$('tnote').textContent=`фильмов мало, поэтому минимум минута — по ${Math.round(T/n)} с на фильм`;
   renderPv(d,n);$('go').disabled=n<5;if(n<5){$('tnote').textContent='колоду из меньше чем 5 фильмов не собрать';$('meter').classList.add('warn')}
   if(n<5){$('time').textContent='—';$('after').textContent='Ослабь фильтры, чтобы создать комнату';return}
-  $('after').textContent=KM.error||'Откроется сцена с QR-кодом для друзей'}
+  $('after').textContent=KM.error||(document.querySelector('input[name="mode"][value="phone"]').checked?'Дальше выберешь ник и зверька — и покажешь друзьям QR':'Откроется сцена с QR-кодом для друзей')}
 const FILMS=M.map(m=>[m.title,m.poster||'--'+m.color]);
 const SEL=new Set(PRE.map(id=>M.findIndex(m=>m.id===id)).filter(i=>i>=0));let TAB=PRE.length||QS.get('tab')==='p'?'p':'f',FILL=['rand','filters','none'].includes(QS.get('fill'))?QS.get('fill'):'rand';
 const posterHTML=f=>f[1].startsWith('--')?`<div class="ph" style="--bg:var(${f[1]})">${esc(f[0])}</div>`:`<img src="${f[1]}" alt="" loading="lazy" decoding="async" width="154" height="231">`;
@@ -92,5 +92,8 @@ catalogLink.addEventListener('click',()=>{
     g:vals('g').join(','),y:vals('y').join(','),l:val('l'),r:val('r'),a:val('a')});
   catalogLink.href='/catalog?'+params;
 });
+// На телефоне проектора нет: сразу «Организую и играю», «Большой экран» — только с ноутбука или ТВ
+if(matchMedia('(max-width:899px)').matches){const tv=document.querySelector('input[name="mode"][value="tv"]');tv.disabled=true;
+  document.querySelector('input[name="mode"][value="phone"]').checked=true;$('tvNote').textContent='Открой КиноМэтч на ноутбуке или ТВ'}
 document.addEventListener('change',update);update();
 $('form').addEventListener('submit',e=>{if($('go').disabled){e.preventDefault();return}update();$('go').textContent='Создаём комнату…'});

@@ -8,10 +8,18 @@
 </head>
 <body>
 <main class="screen">
-  <div class="room"><span>Лобби</span><span class="code">@Model.Code</span></div>
+  <div class="room"><span>Лобби</span><span class="qrline"><span class="code">@Model.Code</span><button type="button" class="qrbtn" id="qrbtn" aria-label="Позвать друзей: QR-код комнаты"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 19h2M19 14h2" stroke="currentColor" stroke-width="2"/></svg></button></span></div>
   <div class="bump" id="bump" role="status"><div class="av" id="bumpAv" style="background:var(--sky)"><img id="bumpImg" src="/avatars/raccoon.svg" alt=""></div><p><b id="bumpT">Теперь ты Енот</b><span id="bumpS">Лисёнка забронировал Андрей — он зарегистрирован и только что зашёл. Ник и цвет остались твоими</span></p><button type="button" aria-label="Понятно" onclick="this.parentElement.classList.remove('on')">×</button></div>
-  <h1>Ждём старт</h1>
-  <p class="sub">Организатор нажмёт «Старт», и свайпы начнутся у всех одновременно</p>
+  @if (Model.Organizer)
+  {
+    <h1>Ты организатор</h1>
+    <p class="sub">Покажи друзьям QR-код — кнопка рядом с кодом комнаты. Когда все зайдут, жми «Старт»</p>
+  }
+  else
+  {
+    <h1>Ждём старт</h1>
+    <p class="sub">Организатор нажмёт «Старт», и свайпы начнутся у всех одновременно. Позвать ещё друзей — QR-код рядом с кодом комнаты</p>
+  }
 
   <div class="people" id="people" role="list" aria-label="Участники, листаются вбок"></div>
 
@@ -45,7 +53,19 @@
       <div><small>Ты натапал</small><strong id="mine">0</strong></div>
     </div>
   </div>
+  @if (Model.Organizer)
+  {
+    <div class="startbar"><button class="btn-main" id="start" type="button">Старт</button><p class="hint" id="hint" role="status"></p></div>
+  }
 </main>
+<dialog class="qrdlg" id="qrdlg" aria-labelledby="qrT">
+  <h2 id="qrT">Позови друзей</h2>
+  <p>Наведите камеру телефона — откроется вход в комнату</p>
+  <img id="qrimg" alt="QR-код входа в комнату @Model.Code" width="232" height="232">
+  <div class="tiles" aria-label="Код комнаты @Model.Code">@foreach (var ch in Model.Code) {<span>@ch</span>}</div>
+  <p class="or">или открой <b>@(new Uri(Model.JoinUrl).Authority)</b> и введи код</p>
+  <button type="button" class="btn-main" id="qrclose">Готово</button>
+</dialog>
 <script>window.KM=@Json.Serialize(Model.ClientData);</script>
 <script src="/lib/signalr.min.js"></script>
 <script src="/js/hub.js" asp-append-version="true"></script>

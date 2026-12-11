@@ -19,7 +19,7 @@ public class CreateModel(MovieRepo movies, GameService game, DeckRepo decks) : P
     /// collection — id колоды со страницы /decks (своя или публичная колода игрока): играем всю колоду целиком.
     /// </summary>
     public async Task<IActionResult> OnPostAsync(int deck, string? tab, int[] g, int[] y, int l, int r, int a, int s,
-        string? fill, string? picks, int? collection)
+        string? fill, string? picks, int? collection, string? mode)
     {
         var collections = await movies.GetCollectionsAsync();
         var genres = await movies.GetGenresAsync();
@@ -55,7 +55,8 @@ public class CreateModel(MovieRepo movies, GameService game, DeckRepo decks) : P
             HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = Request.IsHttps, IsEssential = true,
             Expires = DateTimeOffset.UtcNow.AddDays(1)
         });
-        return Redirect($"/room/{res.Code}/host");
+        // «Организую и играю»: организатор сам выбирает ник и зверька, как игрок; «Старт» у него в лобби
+        return Redirect(mode == "phone" ? $"/j/{res.Code}" : $"/room/{res.Code}/host");
     }
 
     private async Task LoadAsync(string? error)

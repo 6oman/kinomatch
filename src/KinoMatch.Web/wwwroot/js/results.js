@@ -179,22 +179,24 @@
     shown = slides.filter((slide) => !hide.some((name) => slide.classList.contains(name)));
     if (!host) tempo(result);
     const save = $('#save'), again = $('#again');
+    // организатор, который играет с телефона: у него тоже «Сыграть ещё раз», новая комната создаётся сразу
+    const replay = (event) => {
+      event.preventDefault();
+      if (again.dataset.busy) return;
+      again.dataset.busy = '1';
+      again.textContent = 'Создаём комнату…';
+      const form = document.createElement('form');
+      form.method = 'post';
+      form.target = '_top';
+      form.action = `/room/${encodeURIComponent(data.code)}/host?handler=Replay&night=${result.nightId}`;
+      document.body.append(form);
+      form.submit();
+    };
     if (host) {
       $('.s7 .h').textContent = 'Сыграем ещё раз?';
       $('.s7 .muted').textContent = 'Новая комната с той же колодой и без уже показанных фильмов. Гости зайдут по новому QR-коду.';
       save.hidden = true;
-      again.onclick = (event) => {
-        event.preventDefault();
-        if (again.dataset.busy) return;
-        again.dataset.busy = '1';
-        again.textContent = 'Создаём комнату…';
-        const form = document.createElement('form');
-        form.method = 'post';
-        form.target = '_top';
-        form.action = `/room/${encodeURIComponent(data.code)}/host?handler=Replay&night=${result.nightId}`;
-        document.body.append(form);
-        form.submit();
-      };
+      again.onclick = replay;
     } else {
       $('.s7 .muted').textContent = result.registered ? 'Твои оценки и итоги уже в кабинете.' : 'После регистрации этот вечер и все твои оценки останутся в кабинете.';
       save.href = result.registered ? '/me' : '/auth?m=after&night=' + result.nightId;
@@ -207,7 +209,8 @@
         $('#home').className = 'btn-ghost';
       }
       $('#profile-avatar').innerHTML = ui.avatar(people.get(result.me));
-      nextRoom(round.nextRoom);
+      if (parent.KMRound?.organizer) { again.hidden = false; again.onclick = replay; again.removeAttribute('href'); }
+      else nextRoom(round.nextRoom);
     }
     $('#segs').innerHTML = shown.map(() => '<i></i>').join('');
     show();

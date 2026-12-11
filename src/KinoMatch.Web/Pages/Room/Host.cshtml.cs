@@ -77,7 +77,9 @@ public class HostModel(RoomRepo rooms, IConfiguration cfg, GameService game, IHu
             Expires = DateTimeOffset.UtcNow.AddDays(1)
         });
         await hub.Clients.Group(RoomHub.Group(room.Id)).SendAsync("NextRoom", res.Code);
-        return Redirect($"/room/{res.Code}/host");
+        // организатор сам играл с телефона — ведём его в новую комнату игроком, а не на проектор
+        var played = await rooms.FindParticipantAsync(room.Id, Who.GuestToken(HttpContext), Who.UserId(User)) != null;
+        return Redirect(played ? $"/j/{res.Code}" : $"/room/{res.Code}/host");
     }
 
     public static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";

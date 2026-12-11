@@ -42,7 +42,10 @@ public sealed class SwipeService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
         if (saved && decision == "Seen") await WatchlistRepo.AddToShelfAsync(conn, tx, player, movie, WatchlistRepo.Seen);
         var state = await StateAsync(conn, tx, room, player, issue: true);
         var log = saved ? await swipes.GetAsync(conn, tx, roomId) : [];
-        var kindred = saved && (decision is "Like" or "Super") && log.Any(d => d.PlayerId != player && d.MovieId == movie && d.Positive);
+        // Совпадение — общее событие двух игроков: «единомышленник» получают и тот, кто лайкнул раньше, и тот, кто сейчас
+        var partners = saved && (decision is "Like" or "Super")
+            ? log.Where(d => d.PlayerId != player && d.MovieId == movie && d.Positive).Select(d => d.PlayerId).Distinct().ToArray() : [];
+        var kindred = partners.Length > 0;
         var codes = new List<string>();
         if (saved && state.Rated > rated)
         {
@@ -56,10 +59,13 @@ public sealed class SwipeService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
                 codes.Add("streak5");
         }
         string[] earned = codes.Count == 0 ? [] : await swipes.AwardAsync(conn, tx, player, codes);
+        var newPartners = new List<int>();
+        foreach (var partner in partners)
+            if ((await swipes.AwardAsync(conn, tx, partner, ["kindred"])).Length > 0) newPartners.Add(partner);
         // этот игрок оценил всё — проверяем, не последний ли он; если да, раунд заканчивается раньше таймера
         if (saved && state.Movie == null) await swipes.EndIfAllDoneAsync(conn, tx, roomId);
         await tx.CommitAsync();
-        return new(true, state, Kindred: kindred, Achievements: earned);
+        return new(true, state, Kindred: kindred, Achievements: earned, Partners: partners, NewPartners: newPartners.ToArray());
     }
 
     public async Task<object?> ConsensusAsync(string code, int roomId)

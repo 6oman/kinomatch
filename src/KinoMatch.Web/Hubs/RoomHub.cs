@@ -13,6 +13,8 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, Sw
 {
     public static string Group(int roomId) => $"room:{roomId}";
     public static string HostGroup(int roomId) => $"host:{roomId}";
+    /// <summary>Личный канал игрока: событие, которое касается его, хотя действие сделал другой (например, «единомышленник»).</summary>
+    public static string PlayerGroup(int participantId) => $"player:{participantId}";
 
     // shortcut: присутствие и лимит тапов в памяти процесса — достаточно для одного сервера; при нескольких — Redis backplane
     private static readonly ConcurrentDictionary<int, int> Online = new();
@@ -54,11 +56,13 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, Sw
         Context.Items["roomId"] = room.Id;
         Context.Items["isHost"] = isHost;
         await Groups.AddToGroupAsync(Context.ConnectionId, Group(room.Id));
-        if (isHost) await Groups.AddToGroupAsync(Context.ConnectionId, HostGroup(room.Id));
+        // события проектора — только экрану организатора; организатор, который сам играет с телефона, их не получает
+        if (isHost && me == null) await Groups.AddToGroupAsync(Context.ConnectionId, HostGroup(room.Id));
 
         if (me != null && Pid == null)
         {
             Context.Items["pid"] = me.Id;
+            await Groups.AddToGroupAsync(Context.ConnectionId, PlayerGroup(me.Id));
             if (Online.AddOrUpdate(me.Id, 1, (_, n) => n + 1) == 1)
                 await Clients.OthersInGroup(Group(room.Id)).SendAsync("ParticipantJoined", Dto(me, true));
         }
@@ -137,6 +141,10 @@ public sealed class RoomHub(RoomRepo rooms, UserRepo users, GameService game, Sw
             await Clients.Caller.SendAsync("NextCard", res.State.Movie);
             await Clients.Group(HostGroup(room)).SendAsync("ProgressUpdated", new { id = player, res.State.Rated });
             if (res.Kindred) await Clients.Caller.SendAsync("KindredSpirit", movieId);
+            foreach (var partner in res.Partners ?? [])
+                await Clients.Group(PlayerGroup(partner)).SendAsync("KindredSpirit", movieId);
+            foreach (var partner in res.NewPartners ?? [])
+                await Clients.Group(PlayerGroup(partner)).SendAsync("Achievement", "kindred");
             foreach (var achievement in res.Achievements ?? [])
                 await Clients.Caller.SendAsync("Achievement", achievement);
         }
