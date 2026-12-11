@@ -140,15 +140,17 @@ h1{font:800 26px/1.05 var(--display);letter-spacing:-.5px}
 .ghost{inset:8px 4px -6px}
 .shot{flex-basis:64%}
 .info{padding:12px 16px 8px;gap:7px}
-.actions{position:relative;gap:16px;transition:padding-left .4s cubic-bezier(.3,1.4,.5,1)}.actions:has(.skip.out){padding-left:96px}
+.actions{position:relative;gap:14px}
 .btn{width:60px;height:60px}.btn.super{width:50px;height:50px}
-.actions .skip{position:absolute;left:0;top:50%;padding:5px 9px;font-size:12px;letter-spacing:-.2px;color:var(--ink-soft);border-color:var(--ink-soft);
-  transform:translate(-130%,-50%);opacity:0;pointer-events:none;transition:transform .4s cubic-bezier(.3,1.4,.5,1),opacity .25s}
-.actions .skip.out{transform:translate(0,-50%);opacity:1;pointer-events:auto}
 @media (min-width:700px){.screen{max-width:560px}.stack{margin:14px 0 16px}}
-@media (prefers-reduced-motion:reduce){.actions,.actions .skip{transition:none}}
+/* мини-кнопки по краям: «Пропустить» слева, «Уже смотрел» справа — не голос, просто следующая карточка */
+.actions .mini{position:absolute;top:50%;transform:translateY(-50%);display:grid;justify-items:center;gap:3px;width:64px;padding:0;border:0;background:none;
+  font:600 11px/1.1 var(--text);color:var(--ink-soft);cursor:pointer;text-align:center}
+.actions .mini svg{width:38px;height:38px;padding:8px;border:2px solid var(--ink-soft);border-radius:50%;background:var(--paper)}
+.actions .mini:active svg{transform:translateY(2px)}
+.actions .skip{left:0}.actions .seen{right:0}
+.actions .mini:focus-visible svg{outline:3px solid var(--ketchup);outline-offset:2px}
 .sheet .vote{position:relative}
-.sheet .vote .skip{position:absolute;left:12px;bottom:100%;margin-bottom:10px;min-height:0;padding:6px 12px;font-size:13px;color:var(--ink-soft);border-color:var(--ink-soft);box-shadow:0 2px 0 var(--ink-soft);
-  transform:translateY(14px);opacity:0;pointer-events:none;transition:transform .4s cubic-bezier(.3,1.4,.5,1),opacity .25s}
-.sheet .vote .skip.out{transform:none;opacity:1;pointer-events:auto}
-@media (prefers-reduced-motion:reduce){.sheet .vote .skip{transition:none}}
+.sheet .vote .mini{position:absolute;bottom:100%;margin-bottom:10px;display:flex;align-items:center;gap:6px;min-height:0;padding:6px 12px;font-size:13px;color:var(--ink-soft);border-color:var(--ink-soft);box-shadow:0 2px 0 var(--ink-soft)}
+.sheet .vote .mini svg{width:16px;height:16px}
+.sheet .vote .skip{left:12px}.sheet .vote .seen{right:12px}

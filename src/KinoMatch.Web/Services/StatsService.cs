@@ -19,7 +19,7 @@ public static class StatsService
 
     public static List<PairScore> Pairs(IReadOnlyList<Participant> people, IReadOnlyCollection<Decision> decisions, int minCommon = 3)
     {
-        var byPlayer = decisions.Where(d => d.Kind != "Skip").ToLookup(d => d.PlayerId);
+        var byPlayer = decisions.Where(d => d.Scored).ToLookup(d => d.PlayerId);
         var pairs = new List<PairScore>();
         for (var i = 0; i < people.Count; i++)
         for (var j = i + 1; j < people.Count; j++)

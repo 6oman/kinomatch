@@ -73,13 +73,18 @@ public sealed class WatchlistRepo(Db db)
         }
     }
 
-    public static async Task AddSuperAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int participant, int movie)
+    /// <summary>Из игры в кабинет: суперлайк → «Хочу посмотреть», «Уже смотрел» → «Смотрел». Только для зарегистрированных.</summary>
+    public static async Task AddToShelfAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int participant, int movie, string list)
     {
         await using var cmd = conn.Cmd("""
-            INSERT INTO user_list_item (list_id, movie_id)
-            SELECT l.id, @m FROM participant p JOIN user_list l ON l.user_id = p.user_id AND l.name = @want
-            WHERE p.id = @p ON CONFLICT DO NOTHING
-            """, tx).P("m", movie).P("p", participant).P("want", Want);
+            WITH shelf AS (
+                INSERT INTO user_list (user_id, name, is_system)
+                SELECT user_id, @list, true FROM participant WHERE id = @p AND user_id IS NOT NULL
+                ON CONFLICT (user_id, name) DO UPDATE SET name = EXCLUDED.name
+                RETURNING id)
+            INSERT INTO user_list_item (list_id, movie_id, watched)
+            SELECT id, @m, @list = @seen FROM shelf ON CONFLICT DO NOTHING
+            """, tx).P("m", movie).P("p", participant).P("list", list).P("seen", Seen);
         await cmd.ExecuteNonQueryAsync();
     }
 

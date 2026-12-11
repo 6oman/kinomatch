@@ -25,7 +25,7 @@ public static class NightRoles
         IReadOnlyList<Decision> decisions, int? winner, Dictionary<int, int> taps,
         Dictionary<int, (int Frames, string? Role)> info)
     {
-        var scored = decisions.Where(d => d.Kind != "Skip").ToArray();
+        var scored = decisions.Where(d => d.Scored).ToArray();
         var byPlayer = scored.ToLookup(d => d.PlayerId);
         var majority = scored.GroupBy(d => d.MovieId).ToDictionary(group => group.Key, group =>
         {

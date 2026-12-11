@@ -152,12 +152,6 @@
     const left = state ? Math.max(0, state.deckSize - state.rated) : 0;
     $('.count').innerHTML = state ? `${state.rated} <span>из ${state.deckSize}</span>` : '';
     // «Пропустить» выезжает, если на карточке дольше, чем отведено на один фильм (время раунда / размер колоды)
-    // и на карточке (слева от ✕), и в развёрнутой шторке «Подробнее» (над кнопками)
-    const late = Boolean(state?.movie && since && total && state.deckSize &&
-      performance.now() - since > total / state.deckSize * 1000);
-    document.querySelectorAll('.skip[data-act]').forEach((skip) => {
-      if (skip.classList.contains('out') !== late) { skip.classList.toggle('out', late); skip.tabIndex = late ? 0 : -1; }
-    });
     const second = Math.floor(Date.now() / 1000);
     if (second !== paceSecond && Date.now() > paceHold) {
       paceSecond = second;
@@ -251,15 +245,15 @@
       paint(0, 0);
       return;
     }
-    if (kind !== 'skip') bump(kind);
+    if (kind !== 'skip' && kind !== 'seen') bump(kind);
     toggle(false);
-    const vector = { yes: [700, 0], no: [-700, 0], super: [0, -900], skip: [0, 0] }[kind];
+    const vector = { yes: [700, 0], no: [-700, 0], super: [0, -900], skip: [0, 0], seen: [0, 0] }[kind];
     paint(...vector);
     navigator.vibrate?.(kind === 'super' ? [25, 30, 35] : 15);
     playTone(kind);
-    pending = [state.movie.id, { yes: 'Like', no: 'Dislike', super: 'Super', skip: 'Skip' }[kind],
+    pending = [state.movie.id, { yes: 'Like', no: 'Dislike', super: 'Super', skip: 'Skip', seen: 'Seen' }[kind],
       Math.round(performance.now() - since)];
-    setTimeout(sendPending, kind === 'skip' ? 0 : 280);
+    setTimeout(sendPending, kind === 'skip' || kind === 'seen' ? 0 : 280);
   }
   // Pointer Events: захват после 8px, чтобы тап по кнопкам кадров оставался обычным кликом.
   card.onpointerdown = (event) => {

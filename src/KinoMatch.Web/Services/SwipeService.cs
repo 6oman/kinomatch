@@ -21,7 +21,7 @@ public sealed class SwipeService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
 
     public async Task<SwipeResponse> SwipeAsync(string code, int roomId, int player, int movie, string decision, int ms)
     {
-        if (decision is not ("Like" or "Dislike" or "Super" or "Skip"))
+        if (decision is not ("Like" or "Dislike" or "Super" or "Skip" or "Seen"))
             return new(false, null, "Неизвестная оценка");
 
         await using var conn = await db.OpenAsync();
@@ -38,7 +38,8 @@ public sealed class SwipeService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
             return new(false, await StateAsync(conn, tx, room!, player, issue: false), "Суперлайки закончились");
 
         var saved = await swipes.SaveAsync(conn, tx, roomId, player, movie, decision, Math.Clamp(ms, 0, room!.SecondsTotal * 1000));
-        if (saved && decision == "Super") await WatchlistRepo.AddSuperAsync(conn, tx, player, movie);
+        if (saved && decision == "Super") await WatchlistRepo.AddToShelfAsync(conn, tx, player, movie, WatchlistRepo.Want);
+        if (saved && decision == "Seen") await WatchlistRepo.AddToShelfAsync(conn, tx, player, movie, WatchlistRepo.Seen);
         var state = await StateAsync(conn, tx, room, player, issue: true);
         var log = saved ? await swipes.GetAsync(conn, tx, roomId) : [];
         var kindred = saved && (decision is "Like" or "Super") && log.Any(d => d.PlayerId != player && d.MovieId == movie && d.Positive);
@@ -51,7 +52,7 @@ public sealed class SwipeService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
             if (decision == "Super" && supers == 2) codes.Add("all_supers");
             if (kindred) codes.Add("kindred");
             var recent = log.Where(d => d.PlayerId == player).TakeLast(5).ToArray();
-            if (recent.Length == 5 && recent.All(d => d.Kind != "Skip" && d.Milliseconds is > 0 and < 3000))
+            if (recent.Length == 5 && recent.All(d => d.Scored && d.Milliseconds is > 0 and < 3000))
                 codes.Add("streak5");
         }
         string[] earned = codes.Count == 0 ? [] : await swipes.AwardAsync(conn, tx, player, codes);

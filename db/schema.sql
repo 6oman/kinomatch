@@ -224,9 +224,10 @@ CREATE TABLE swipe (
   participant_id    int NOT NULL,
   room_id           int NOT NULL,
   movie_id          int NOT NULL,
-  decision          varchar(8) NOT NULL CHECK (decision IN ('Like', 'Dislike', 'Super', 'Skip')),
+  decision          varchar(8) NOT NULL,   -- Seen — «Уже смотрел»: не мнение о фильме, карточка не вернётся
   swiped_at         timestamptz NOT NULL DEFAULT now(),
   decision_time_ms  int CHECK (decision_time_ms >= 0),
+  CONSTRAINT ck_swipe_decision CHECK (decision IN ('Like', 'Dislike', 'Super', 'Skip', 'Seen')),
   -- участник этой комнаты и фильм из колоды этой комнаты
   CONSTRAINT fk_swipe_participant_room FOREIGN KEY (participant_id, room_id) REFERENCES participant (id, room_id) ON DELETE CASCADE,
   CONSTRAINT fk_swipe_room_movie FOREIGN KEY (room_id, movie_id) REFERENCES room_movie (room_id, movie_id) ON DELETE CASCADE
@@ -318,7 +319,7 @@ CREATE TABLE app_state (
 -- Статистика фильма по всем играм для «Топ КиноМэтча»
 CREATE VIEW v_movie_stats AS
 SELECT m.id AS movie_id,
-       count(s.id) FILTER (WHERE s.decision <> 'Skip')::int           AS rated,
+       count(s.id) FILTER (WHERE s.decision NOT IN ('Skip', 'Seen'))::int AS rated,
        count(s.id) FILTER (WHERE s.decision IN ('Like', 'Super'))::int AS likes,
        count(s.id) FILTER (WHERE s.decision = 'Super')::int            AS supers,
        (SELECT count(*) FROM room_movie rm JOIN room r ON r.id = rm.room_id

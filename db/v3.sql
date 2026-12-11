@@ -88,3 +88,26 @@ BEGIN
         ALTER TABLE match_result ADD CONSTRAINT ck_match_result_type CHECK (type IN ('full', 'majority', 'revote', 'roulette', 'none'));
     END IF;
 END $$;
+
+-- ============ 5. «Уже смотрел» ============
+-- Новое решение по карточке: Seen — игрок видел фильм. Не мнение (не идёт в совместимость и топ), карточка не возвращается.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_swipe_decision') THEN
+        ALTER TABLE swipe DROP CONSTRAINT IF EXISTS swipe_decision_check;
+        ALTER TABLE swipe ADD CONSTRAINT ck_swipe_decision CHECK (decision IN ('Like', 'Dislike', 'Super', 'Skip', 'Seen'));
+    END IF;
+END $$;
+-- статистика топа: «Уже смотрел» не считается оценкой (v2.sql создаёт старую версию, здесь она заменяется)
+CREATE OR REPLACE VIEW v_movie_stats AS
+SELECT m.id AS movie_id,
+       count(s.id) FILTER (WHERE s.decision NOT IN ('Skip', 'Seen'))::int AS rated,
+       count(s.id) FILTER (WHERE s.decision IN ('Like', 'Super'))::int AS likes,
+       count(s.id) FILTER (WHERE s.decision = 'Super')::int            AS supers,
+       (SELECT count(*) FROM room_movie rm JOIN room r ON r.id = rm.room_id
+        WHERE rm.movie_id = m.id AND r.status = 'Finished')::int        AS games,
+       (SELECT count(*) FROM match_result mr WHERE mr.movie_id = m.id)::int AS wins
+FROM movie m
+LEFT JOIN swipe s ON s.movie_id = m.id
+WHERE NOT m.hidden AND m.deleted_at IS NULL
+GROUP BY m.id;

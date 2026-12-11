@@ -13,7 +13,7 @@ public sealed class CatalogStatsRepo(Db db)
                 (SELECT count(*)::int FROM match_result WHERE movie_id = @m),
                 (SELECT count(*)::int FROM room_finalist WHERE movie_id = @m),
                 COALESCE(avg(decision_time_ms) / 1000, 0)::float8
-            FROM swipe WHERE movie_id = @m AND decision <> 'Skip'
+            FROM swipe WHERE movie_id = @m AND decision NOT IN ('Skip', 'Seen')
             """).P("m", id);
         await using var reader = await cmd.ExecuteReaderAsync();
         await reader.ReadAsync();
@@ -27,7 +27,7 @@ public sealed class CatalogStatsRepo(Db db)
         const string history = """
             WITH history AS (
                 SELECT s.movie_id, s.decision IN ('Like','Super') AS liked
-                FROM swipe s JOIN participant p ON p.id = s.participant_id WHERE p.user_id = @u AND s.decision <> 'Skip'
+                FROM swipe s JOIN participant p ON p.id = s.participant_id WHERE p.user_id = @u AND s.decision NOT IN ('Skip', 'Seen')
             )
             """;
         int rated, likes;

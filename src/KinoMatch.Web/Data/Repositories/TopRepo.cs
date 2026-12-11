@@ -51,7 +51,7 @@ public sealed class TopRepo(Db db)
         TopTotals totals;
         await using (var cmd = conn.Cmd("""
             SELECT (SELECT count(*) FROM room WHERE status = 'Finished')::int,
-                   (SELECT count(*) FROM swipe WHERE decision <> 'Skip')::int,
+                   (SELECT count(*) FROM swipe WHERE decision NOT IN ('Skip', 'Seen'))::int,
                    (SELECT count(*) FROM match_result WHERE movie_id IS NOT NULL)::int,
                    (SELECT count(*) FROM participant)::int
             """, tx))

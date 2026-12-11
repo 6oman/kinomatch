@@ -40,18 +40,20 @@
     <button class="x" type="button" id="close" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="body"></div>
     <div class="vote">
-      <button type="button" class="skip" data-act="skip" tabindex="-1">Пропустить</button>
+      <button type="button" class="mini skip" data-act="skip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l7 6-7 6M13 6l7 6-7 6"/></svg>Пропустить</button>
       <button type="button" class="no" data-act="no">✕ Нет</button>
       <button type="button" class="super" data-act="super">★ Супер <small id="supS">3 из 3</small></button>
       <button type="button" class="yes" data-act="yes">♥ Да</button>
+      <button type="button" class="mini seen" data-act="seen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Уже смотрел</button>
     </div>
   </section>
 
   <div class="actions">
-    <button class="skip" type="button" data-act="skip" tabindex="-1">Пропустить</button>
+    <button class="mini skip" type="button" data-act="skip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l7 6-7 6M13 6l7 6-7 6"/></svg><span>Пропустить</span></button>
     <button class="btn no" type="button" aria-label="Нет" data-act="no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="btn super" type="button" aria-label="Суперлайк" data-act="super"><span class="cnt" id="supN" aria-hidden="true">3/3</span><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.8 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/></svg></button>
     <button class="btn yes" type="button" aria-label="Да" data-act="yes"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.3 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg></button>
+    <button class="mini seen" type="button" data-act="seen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Уже смотрел</span></button>
   </div>
   <div id="wait" class="wait" role="status">
     <h2 id="waitT">Загружаем колоду…</h2>

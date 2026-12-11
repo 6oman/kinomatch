@@ -14,6 +14,8 @@ public record MovieScore(int Id, string Color, string? Poster, int Likes, int Su
 public record Decision(int PlayerId, int MovieId, string Kind, int? Milliseconds, DateTime At)
 {
     public bool Positive => Kind is "Like" or "Super";
+    /// <summary>Мнение о фильме: пропуск и «Уже смотрел» в совместимость, роли и итоги не идут.</summary>
+    public bool Scored => Kind is not ("Skip" or "Seen");
 }
 
 public record CardState(MovieCard? Movie, int Rated, int SupersLeft, int DeckSize, DateTime? EndsAt, string[]? Next = null);

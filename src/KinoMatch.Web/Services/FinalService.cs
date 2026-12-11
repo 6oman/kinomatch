@@ -172,7 +172,7 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
     private static object Details(Room room, List<Participant> people, List<MovieCard> deck, List<Decision> log,
         int? winner, int? player, Dictionary<int, (int Frames, string? Role)> roles, Review[] awards)
     {
-        var scored = log.Where(d => d.Kind != "Skip").ToArray();
+        var scored = log.Where(d => d.Scored).ToArray();
         var mine = scored.Where(d => d.PlayerId == player).ToArray();
         var positive = scored.Where(d => d.Positive).ToArray();
         // Итоги не пустеют на малых данных: пары от одного общего фильма, подпись «мало данных» — на клиенте.
