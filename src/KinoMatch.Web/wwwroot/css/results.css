@@ -102,3 +102,4 @@ body{overflow:hidden}
 .story .cta a{text-decoration:none;text-align:center}.story .cta a:not([hidden]){display:grid;place-items:center}
 .story .save,.story .movie-link{position:relative;z-index:6}
 .story .save{flex-shrink:0}
+.s7 #home{display:grid;place-items:center;text-decoration:none;color:var(--ink)}

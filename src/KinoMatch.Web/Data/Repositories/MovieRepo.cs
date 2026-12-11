@@ -137,14 +137,14 @@ public sealed class MovieRepo(Db db)
         return list;
     }
 
-    /// <summary>Подборки с числом фильмов и тремя первыми фильмами для «веера».</summary>
+    /// <summary>Подборки сайта (без колод пользователей) с числом фильмов, «веером» из 3 фильмов и 2 запасными для превью.</summary>
     public async Task<List<Collection>> GetCollectionsAsync()
     {
         await using var conn = await db.OpenAsync();
         var result = new List<(int Id, string Name, string Color, int Count)>();
         await using (var cmd = conn.Cmd($"""
             SELECT c.id, c.name, c.color, (SELECT count(*) FROM collection_movie cm JOIN movie m ON m.id = cm.movie_id WHERE cm.collection_id = c.id AND NOT m.hidden AND m.deleted_at IS NULL AND {HasPoster})::int
-            FROM collection c ORDER BY c.sort, c.id
+            FROM collection c WHERE c.owner_user_id IS NULL ORDER BY c.sort, c.id
             """))
         await using (var r = await cmd.ExecuteReaderAsync())
             while (await r.ReadAsync()) result.Add((r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetInt32(3)));
@@ -153,7 +153,8 @@ public sealed class MovieRepo(Db db)
         var members = new Dictionary<int, List<int>>();
         await using (var cmd = conn.Cmd("""
             SELECT cm.collection_id, cm.movie_id FROM collection_movie cm JOIN movie m ON m.id = cm.movie_id
-            WHERE NOT m.hidden AND m.deleted_at IS NULL
+            JOIN collection c ON c.id = cm.collection_id
+            WHERE c.owner_user_id IS NULL AND NOT m.hidden AND m.deleted_at IS NULL
             ORDER BY cm.collection_id, EXISTS (SELECT 1 FROM movie_image i WHERE i.movie_id = m.id AND i.kind = 'poster') DESC,
                      m.popularity DESC, cm.sort
             """))
@@ -167,11 +168,18 @@ public sealed class MovieRepo(Db db)
         // В порядке показа каждая колода берёт 3 самых популярных фильма, ещё не занятых соседними обложками.
         var all = (await GetCatalogLiteAsync()).ToDictionary(m => m.Id);
         var used = new HashSet<int>();
-        return result.Select(c =>
+        var fans = result.Select(c =>
         {
             var fan = (members.GetValueOrDefault(c.Id) ?? []).Where(id => all.ContainsKey(id) && !used.Contains(id)).Take(3).ToList();
             used.UnionWith(fan);
-            return new Collection(c.Id, c.Name, c.Color, c.Count, fan.Select(id => all[id]).ToList());
+            return fan;
+        }).ToList();
+        // Ещё 2 фильма для боковых карт превью: не с этой плитки, по возможности и не с чужих
+        return result.Select((c, i) =>
+        {
+            var rest = (members.GetValueOrDefault(c.Id) ?? []).Where(id => all.ContainsKey(id) && !fans[i].Contains(id)).ToList();
+            var extra = rest.Where(id => !used.Contains(id)).Concat(rest.Where(used.Contains)).Take(2);
+            return new Collection(c.Id, c.Name, c.Color, c.Count, fans[i].Select(id => all[id]).ToList(), extra.Select(id => all[id]).ToList());
         }).ToList();
     }
 

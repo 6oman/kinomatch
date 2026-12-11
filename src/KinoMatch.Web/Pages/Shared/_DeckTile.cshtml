@@ -1,0 +1,19 @@
+@model KinoMatch.Web.Domain.UserDeck
+@{ var d = Model; }
+<article class="dk">
+  <div class="dfan" style="--bg:var(--@d.Color)">
+    @foreach (var p in d.Posters) { <img src="@p" alt="" loading="lazy" decoding="async" width="154" height="231"> }
+  </div>
+  <div class="dbody">
+    <b>@d.Name</b>
+    <small>@d.Count @Ru.Plural(d.Count, "фильм", "фильма", "фильмов") · @(d.Mine ? (d.IsPublic ? "открыта всем" : "только у тебя") : "собрал(а) " + d.Author)</small>
+    <div class="dact">
+      <form method="post" asp-page="/Create"><input type="hidden" name="collection" value="@d.Id"><button class="play" type="submit" @(d.Count < 5 ? "disabled" : null)>Играть</button></form>
+      @if (d.Mine)
+      {
+        <form method="post" asp-page-handler="Public"><input type="hidden" name="id" value="@d.Id"><input type="hidden" name="isPublic" value="@(d.IsPublic ? "false" : "true")"><button type="submit">@(d.IsPublic ? "Скрыть" : "Открыть всем")</button></form>
+        <form method="post" asp-page-handler="Delete" data-name="@d.Name" onsubmit="return confirm('Удалить колоду «' + this.dataset.name + '»? Фильмы останутся в каталоге.')"><input type="hidden" name="id" value="@d.Id"><button type="submit" class="del" aria-label="Удалить колоду @d.Name">Удалить</button></form>
+      }
+    </div>
+  </div>
+</article>

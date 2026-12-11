@@ -49,6 +49,9 @@ builder.Services.AddSingleton<CatalogStatsRepo>();
 builder.Services.AddSingleton<AdminMovieRepo>();
 builder.Services.AddSingleton<MovieImportRepo>();
 builder.Services.AddSingleton<MovieImport>();
+builder.Services.AddSingleton<DeckRepo>();
+builder.Services.AddSingleton<SearchRepo>();
+builder.Services.AddSingleton<TopRepo>();
 builder.Services.AddHostedService<RoundClock>();
 
 var app = builder.Build();

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KinoMatch.Web.Pages;
 
-public class CreateModel(MovieRepo movies, GameService game) : PageModel
+public class CreateModel(MovieRepo movies, GameService game, DeckRepo decks) : PageModel
 {
     public object ClientData { get; private set; } = new { };
 
@@ -16,9 +16,10 @@ public class CreateModel(MovieRepo movies, GameService game) : PageModel
     /// Поля формы — индексы кнопок из дизайна: deck (0 — «Наугад», 1..k — подборки, последняя — «Своя колода»),
     /// tab (f — по фильтрам, p — выбрать фильмы), g/y — жанры/годы, l/r/a — длительность/оценка/возраст, s — размер,
     /// fill — чем добрать, picks — id выбранных фильмов через запятую.
+    /// collection — id колоды со страницы /decks (своя или публичная колода игрока): играем всю колоду целиком.
     /// </summary>
     public async Task<IActionResult> OnPostAsync(int deck, string? tab, int[] g, int[] y, int l, int r, int a, int s,
-        string? fill, string? picks)
+        string? fill, string? picks, int? collection)
     {
         var collections = await movies.GetCollectionsAsync();
         var genres = await movies.GetGenresAsync();
@@ -28,7 +29,12 @@ public class CreateModel(MovieRepo movies, GameService game) : PageModel
             .Select(x => int.TryParse(x, out var id) ? id : 0).Where(id => id > 0).Distinct().Take(40).ToArray();
 
         DeckRequest req;
-        if (deck >= 1 && deck <= collections.Count)
+        if (collection is int deckId)
+        {
+            if (await decks.PlayableCountAsync(deckId, Who.UserId(User)) is not int count) return NotFound();
+            req = new DeckRequest("preset", deckId, null, [], "none", GameService.DeckSizes.FirstOrDefault(x => x >= count, 40));
+        }
+        else if (deck >= 1 && deck <= collections.Count)
             req = new DeckRequest("preset", collections[deck - 1].Id, null, [], "none", size);
         else if (deck == collections.Count + 1)
             req = tab == "p"
@@ -61,7 +67,7 @@ public class CreateModel(MovieRepo movies, GameService game) : PageModel
             movies = catalog.Select(m => Lite(m, eligible.Contains(m.Id))),
             collections = (await movies.GetCollectionsAsync()).Select(c => new
             {
-                c.Id, c.Name, c.Color, c.Count, fan = c.Fan.Select(m => Lite(m, true))
+                c.Id, c.Name, c.Color, c.Count, fan = c.Fan.Select(m => Lite(m, true)), extra = c.Extra.Select(m => Lite(m, true))
             }),
             genres = await movies.GetGenresAsync(),
             randomMinRating = MovieRepo.RandomMinRating,

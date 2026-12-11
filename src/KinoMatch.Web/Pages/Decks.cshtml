@@ -1,0 +1,45 @@
+@page "/decks"
+@model DecksModel
+<!doctype html>
+<html lang="ru">
+<head>
+  <partial name="_Head" model="@("КиноМэтч — колоды")" />
+  <link rel="stylesheet" href="/css/catalog.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/decks.css" asp-append-version="true">
+</head>
+<body>
+<div class="wrap">
+  <partial name="_CatalogNav" model="@("decks")" />
+  <h1>Колоды</h1>
+  <p class="lead">Собери колоду в каталоге, сохрани и играй с друзьями. Открой её всем — и из неё смогут играть другие.</p>
+
+  <section aria-labelledby="mineH">
+    <h2 id="mineH">Мои колоды</h2>
+    @if (!Model.SignedIn)
+    {
+      <div class="empty-box"><div><b>Войди, чтобы собирать свои колоды</b><span>Колоды хранятся в аккаунте и доступны с любого устройства</span></div><a class="cta" href="/auth?m=login&amp;returnUrl=%2Fdecks">Войти</a></div>
+    }
+    else if (Model.Mine.Count == 0)
+    {
+      <div class="empty-box"><div><b>Пока ни одной колоды</b><span>Отметь фильмы в каталоге кнопкой «＋ в колоду» и нажми «Сохранить колоду»</span></div><a class="cta" href="/catalog">В каталог</a></div>
+    }
+    else
+    {
+      <div class="decks">@foreach (var d in Model.Mine) { <partial name="_DeckTile" model="d" /> }</div>
+    }
+  </section>
+
+  <section aria-labelledby="pubH">
+    <h2 id="pubH">Колоды игроков</h2>
+    @if (Model.Public.Count == 0)
+    {
+      <p class="muted">Публичных колод пока нет — открой свою первым.</p>
+    }
+    else
+    {
+      <div class="decks">@foreach (var d in Model.Public) { <partial name="_DeckTile" model="d" /> }</div>
+    }
+  </section>
+</div>
+</body>
+</html>

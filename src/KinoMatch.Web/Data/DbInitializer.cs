@@ -30,7 +30,7 @@ public static class DbInitializer
                 }
                 await tx.CommitAsync();
             }
-            foreach (var file in new[] { "round.sql", "catalog.sql" })
+            foreach (var file in new[] { "round.sql", "catalog.sql", "v2.sql" })
             {
                 await using var migration = conn.Cmd(await File.ReadAllTextAsync(Path.Combine(dir, file)));
                 await migration.ExecuteNonQueryAsync();

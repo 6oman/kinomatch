@@ -151,6 +151,10 @@
     $('#wLeft').textContent = clock(remaining);
     const left = state ? Math.max(0, state.deckSize - state.rated) : 0;
     $('.count').innerHTML = state ? `${state.rated} <span>из ${state.deckSize}</span>` : '';
+    // «Пропустить» выезжает, если на карточке дольше, чем отведено на один фильм (время раунда / размер колоды)
+    const skip = $('.actions .skip'), late = Boolean(state?.movie && since && total && state.deckSize &&
+      performance.now() - since > total / state.deckSize * 1000);
+    if (skip.classList.contains('out') !== late) { skip.classList.toggle('out', late); skip.tabIndex = late ? 0 : -1; }
     const second = Math.floor(Date.now() / 1000);
     if (second !== paceSecond && Date.now() > paceHold) {
       paceSecond = second;

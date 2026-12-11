@@ -7,13 +7,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/tokens.css?v=20261210f">
 
-<link rel="stylesheet" href="/css/swipe.css?v=20261210f">
+<link rel="stylesheet" href="/css/swipe.css?v=20261211a">
 </head>
 <body>
 <main class="screen">
-  <div class="top"><button id="sound" type="button" aria-label="Звук включён">🔊</button><div class="count"></div><div class="timer"></div></div>
+  <div class="top"><button id="sound" type="button" aria-label="Звук включён">🔊</button><div class="timer"></div></div>
   <div class="bar" role="progressbar" aria-label="Прошло времени" aria-valuenow="62"><i></i></div>
-  <div class="pace" aria-live="polite"><b aria-hidden="true"></b><span></span></div>
+  <div class="pace" aria-live="polite"><b aria-hidden="true"></b><span></span><div class="count"></div></div>
 
   <div class="stack">
     <div class="ghost g1"></div><div class="ghost g2"></div>
@@ -47,11 +47,11 @@
   </section>
 
   <div class="actions">
+    <button class="skip" type="button" data-act="skip" tabindex="-1">Пропустить</button>
     <button class="btn no" type="button" aria-label="Нет" data-act="no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="btn super" type="button" aria-label="Суперлайк" data-act="super"><span class="cnt" id="supN" aria-hidden="true">3/3</span><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.8 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/></svg></button>
     <button class="btn yes" type="button" aria-label="Да" data-act="yes"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.3 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg></button>
   </div>
-  <button class="skip" type="button" data-act="skip">Пропустить</button>
   <div id="wait" class="wait" role="status">
     <h2 id="waitT">Загружаем колоду…</h2>
     <p id="waitS"></p>
@@ -69,6 +69,6 @@
 
 <div class="ach" id="ach" role="status"></div>
 
-<script src="/js/swipe.js?v=20261210f"></script>
+<script src="/js/swipe.js?v=20261211a"></script>
 </body>
 </html>

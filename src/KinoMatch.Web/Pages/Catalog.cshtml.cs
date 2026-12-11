@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KinoMatch.Web.Pages;
 
-public class CatalogModel(MovieRepo movies, WatchlistRepo lists) : PageModel
+public class CatalogModel(MovieRepo movies, WatchlistRepo lists, SearchRepo search) : PageModel
 {
     public object ClientData { get; private set; } = new { };
     public bool Edit { get; private set; }
@@ -26,6 +26,14 @@ public class CatalogModel(MovieRepo movies, WatchlistRepo lists) : PageModel
             }),
             genres = await movies.GetGenresAsync(), saved, signedIn = user != null
         };
+    }
+
+    /// <summary>Умный поиск: id фильмов по релевантности (GET /catalog?handler=Search&amp;q=…).</summary>
+    public async Task<IActionResult> OnGetSearchAsync(string? q)
+    {
+        q = q?.Trim() ?? "";
+        if (q.Length is 0 or > 100) return new JsonResult(Array.Empty<int>());
+        return new JsonResult(await search.SearchAsync(q));
     }
 
     public async Task<IActionResult> OnPostSaveAsync(int movieId, bool? want, bool? watched, int? score)

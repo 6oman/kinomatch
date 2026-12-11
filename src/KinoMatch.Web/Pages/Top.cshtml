@@ -1,0 +1,82 @@
+@page "/top"
+@model TopModel
+@using KinoMatch.Web.Domain
+@{
+    var b = Model.Board;
+    var t = b.Totals;
+    int maxLiked = b.Liked.Count > 0 ? b.Liked.Max(r => r.Score) : 1;
+}
+<!doctype html>
+<html lang="ru">
+<head>
+  <partial name="_Head" model="@("КиноМэтч — топ")" />
+  <link rel="stylesheet" href="/css/catalog.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/decks.css" asp-append-version="true">
+</head>
+<body>
+<div class="wrap">
+  <partial name="_CatalogNav" model="@("top")" />
+  <h1>Топ КиноМэтча</h1>
+  <p class="lead">Что выбирают компании: статистика по всем сыгранным вечерам. Обновляется после каждой игры.</p>
+  <div class="totals">
+    <div><b>@t.Games</b><span>@Ru.Plural(t.Games, "вечер сыгран", "вечера сыграно", "вечеров сыграно")</span></div>
+    <div><b>@t.Players</b><span>@Ru.Plural(t.Players, "игрок", "игрока", "игроков")</span></div>
+    <div><b>@t.Ratings</b><span>@Ru.Plural(t.Ratings, "оценка", "оценки", "оценок")</span></div>
+    <div><b>@t.Matches</b><span>@Ru.Plural(t.Matches, "фильм выбран", "фильма выбрано", "фильмов выбрано")</span></div>
+  </div>
+
+  <input class="sr" type="radio" name="tab" id="t1" checked><input class="sr" type="radio" name="tab" id="t2"><input class="sr" type="radio" name="tab" id="t3">
+  <div class="tabs" role="presentation">
+    <label for="t1"><span class="chip">♥ Самые лайкаемые</span></label>
+    <label for="t2"><span class="chip">🏆 Чаще побеждают</span></label>
+    <label for="t3"><span class="chip">По жанрам</span></label>
+  </div>
+  <div class="panes">
+    <section class="pane p1" aria-label="Самые лайкаемые">
+      @if (b.Liked.Count == 0) { <p class="muted">Пока никто ничего не лайкнул — сыграйте первый вечер.</p> }
+      <ol class="rows">
+        @for (var i = 0; i < b.Liked.Count; i++)
+        {
+            var r = b.Liked[i];
+            <li>@Row(i + 1, r.MovieId, $"{r.Score}", "очков", $"{r.Hits} ♥ из {r.Total} {Ru.Plural(r.Total, "оценки", "оценок", "оценок")}", 100 * r.Score / maxLiked)</li>
+        }
+      </ol>
+    </section>
+    <section class="pane p2" aria-label="Чаще побеждают">
+      @if (b.Winners.Count == 0) { <p class="muted">Побед пока нет — сыграйте вечер до конца.</p> }
+      <ol class="rows">
+        @for (var i = 0; i < b.Winners.Count; i++)
+        {
+            var r = b.Winners[i];
+            <li>@Row(i + 1, r.MovieId, $"{r.Score}%", "побед", $"выиграл {r.Hits} из {r.Total} {Ru.Plural(r.Total, "игры", "игр", "игр")}", r.Score)</li>
+        }
+      </ol>
+    </section>
+    <section class="pane p3" aria-label="Лучшие по жанрам">
+      @if (b.Genres.Count == 0) { <p class="muted">Данных пока нет.</p> }
+      <div class="genres">
+        @foreach (var g in b.Genres.GroupBy(x => x.Genre))
+        {
+            <div><h3>@g.Key</h3><ol class="rows">@foreach (var r in g) { <li>@Row(r.Place, r.MovieId, $"{r.Score}", "очков", null, null)</li> }</ol></div>
+        }
+      </div>
+    </section>
+  </div>
+  <p class="muted" style="margin-top:22px;font-size:14px">Очки = лайки + суперлайки (суперлайк весит вдвое). Процент побед — из скольких завершённых игр с этим фильмом он стал итогом вечера.</p>
+</div>
+</body>
+</html>
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent Row(int place, int movieId, string value, string unit, string? note, int? meter)
+    {
+        var m = Model.Movies.GetValueOrDefault(movieId);
+        var enc = System.Text.Encodings.Web.HtmlEncoder.Default;
+        var title = enc.Encode(m?.Title ?? "Фильм скрыт");
+        var img = m?.Poster is { } p ? $"<img src=\"{enc.Encode(p)}\" alt=\"\" loading=\"lazy\" width=\"52\" height=\"78\">"
+            : $"<span class=\"ph0\" style=\"--bg:var(--{enc.Encode(m?.Color ?? "sky")})\"></span>";
+        var bar = meter is int w ? $"<div class=\"meter\"><i style=\"width:{Math.Clamp(w, 2, 100)}%\"></i></div>" : "";
+        var sub = enc.Encode(note ?? (m != null ? m.Year.ToString() : ""));
+        return new Microsoft.AspNetCore.Html.HtmlString(
+            $"<a class=\"row\" href=\"/movie/{movieId}\"><span class=\"n\">{place}</span>{img}<span class=\"t\"><b>{title}</b><small>{sub}</small>{bar}</span><span class=\"v\">{enc.Encode(value)}<small>{enc.Encode(unit)}</small></span></a>");
+    }
+}

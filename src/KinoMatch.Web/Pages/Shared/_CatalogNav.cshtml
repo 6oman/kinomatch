@@ -11,6 +11,8 @@
     <div class="links">
         <a class="l" href="/create">Создать комнату</a>
         <a class="l" aria-current="@(Model == "catalog" ? "page" : null)" href="/catalog">Каталог</a>
+        <a class="l" aria-current="@(Model == "decks" ? "page" : null)" href="/decks">Колоды</a>
+        <a class="l" aria-current="@(Model == "top" ? "page" : null)" href="/top">Топ</a>
         @if (User.IsInRole("Admin")) { <a class="l" href="/admin">Админка</a> }
         @if (Model != "me")
         {

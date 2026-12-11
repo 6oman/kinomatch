@@ -9,8 +9,8 @@ const one=(name,fallback,max)=>{const [v]=fromQuery(name);return Number.isIntege
 const word=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const RANDOM_OK=M.filter(m=>m.ok&&m.rating>=KM.randomMinRating).length;
-// колоды: [название, сколько фильмов, фон, веер ('?' — рубашки, массив фильмов, null — «+»)]
-const DECKS=[['Наугад',RANDOM_OK,'--pink','?'],...KM.collections.map(c=>[c.name,c.count,'--'+c.color,c.fan]),['Своя колода',0,'--paper',null]];
+// колоды: [название, сколько фильмов, фон, веер ('?' — рубашки, массив фильмов, null — «+»), 2 фильма для боковых карт превью]
+const DECKS=[['Наугад',RANDOM_OK,'--pink','?'],...KM.collections.map(c=>[c.name,c.count,'--'+c.color,c.fan,c.extra]),['Своя колода',0,'--paper',null]];
 const OWN=DECKS.length-1;
 const SIZES=[10,15,20,25,30,40];
 // постер или цветная заглушка с названием (как в дизайне для фильмов без картинки)
@@ -70,7 +70,7 @@ $('mine').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!
 document.querySelectorAll('.otabs button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;update()});
 drawPick();
 let lastD='';
-function renderPv(d,n){const [name,,bg,im]=DECKS[d],st=$('stack');
+function renderPv(d,n){const [name,,bg,im,ex=[]]=DECKS[d],st=$('stack');
   $('pv').style.setProperty('--pbg',`var(${bg==='--paper'?'--soda':bg})`);$('pvName').textContent=name;
   if(d===OWN)$('pvName').textContent=TAB==='p'&&SEL.size?'Твоя подборка':'Своя колода';
   $('pvSum').textContent=n>=5?`${n} ${word(n,'фильм','фильма','фильмов')} · ${$('time').textContent} на всё`:'пока не из чего собрать';
@@ -81,7 +81,7 @@ function renderPv(d,n){const [name,,bg,im]=DECKS[d],st=$('stack');
   const sig=d+'|'+(own&&TAB==='p'?[...SEL].join(','):'');if(sig===lastD)return;lastD=sig;const ks=[-2,-1,0,1,2];
   let L=[];
   if(own&&TAB==='p'&&SEL.size)L=[...SEL].slice(0,5).map(i=>M[i]);
-  else if(Array.isArray(im)&&im.length)L=ks.map((k,i)=>im[i%im.length]);
+  else if(Array.isArray(im)&&im.length)L=[ex[0],...im,ex[1]].filter(Boolean); // в центре те же 3, что на плитке
   else if(own)L=M.filter(m=>m.poster).concat(M).slice(0,5);
   if(L.length){st.innerHTML=L.map((m,k)=>{const kk=k-(L.length-1)/2;return m.poster?`<img style="--k:${kk}" src="${m.poster}" alt="" decoding="async">`:`<i class="back" style="--k:${kk};background:var(--${m.color});color:var(--ink);-webkit-text-stroke:0;font:800 13px/1.1 var(--display);padding:6px;place-items:end start">${esc(m.title)}</i>`}).join('')}
   else st.innerHTML=ks.map(k=>`<i class="back" style="--k:${k}">?</i>`).join('');

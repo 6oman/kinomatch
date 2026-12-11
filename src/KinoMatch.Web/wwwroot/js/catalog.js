@@ -30,16 +30,33 @@
   const selected = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((input) => Number(input.value));
   const decade = (year) => year < 1990 ? 0 : year < 2000 ? 1 : year < 2010 ? 2 : year < 2020 ? 3 : 4;
   const order = { pop: () => 0, score: (a, b) => b.rating - a.rating, new: (a, b) => b.year - a.year };
+  // Умный поиск на сервере (PostgreSQL: полнотекстовый + опечатки). found — id фильмов в порядке релевантности.
+  let found = null, searchTimer, searchSeq = 0;
+  function search() {
+    clearTimeout(searchTimer);
+    const q = $('q').value.trim();
+    found = null;
+    if (!q) return;
+    searchTimer = setTimeout(async () => {
+      const seq = ++searchSeq;
+      try {
+        const response = await fetch('/catalog?handler=Search&q=' + encodeURIComponent(q));
+        if (!response.ok || seq !== searchSeq) return;
+        found = new Map((await response.json()).map((id, i) => [id, i]));
+        limit = pageSize; render();
+      } catch { /* нет сети — остаётся поиск в браузере */ }
+    }, 220);
+  }
   function render() {
     const q = lower($('q').value.trim()), g = selected('g'), y = selected('y');
     const [l] = selected('l'), [r] = selected('r'), [a] = selected('a');
     const matching = movies.filter((movie) =>
-      (!q || q.split(/\s+/).every((part) => searchable.get(movie.id).includes(part))) &&
+      (!q || (found ? found.has(movie.id) : q.split(/\s+/).every((part) => searchable.get(movie.id).includes(part)))) &&
       (!g.length || g.some((i) => movie.genres.includes(genres[i].name))) &&
       (!y.length || y.includes(decade(movie.year))) &&
       (l === 2 || (movie.durationMin != null && movie.durationMin <= [90, 120][l])) &&
       movie.rating >= [0, 6, 7, 8][r] && movie.ageRating <= [0, 6, 12, 16, 18][a]
-    ).sort(order[$('sort').value]);
+    ).sort(q && found && $('sort').value === 'pop' ? (a, b) => found.get(a.id) - found.get(b.id) : order[$('sort').value]);
     const shown = only ? matching.filter((movie) => deck.has(movie.id)) : matching;
     const filters = g.length + y.length + Number(l !== 2) + Number(r !== 0) + Number(a !== 4);
     $('sw').classList.toggle('has', Boolean(q));
@@ -69,6 +86,7 @@
       filters || q ? `<b>Сыграть с этими фильмами</b>Подходит ${matching.length} ${word(matching.length)}` : '<b>Отмечай фильмы для своей колоды</b>Они попадут в игру';
     $('go').textContent = edit || back ? 'Готово — к комнате' : 'Собрать комнату';
     $('clr').hidden = !n;
+    $('savedeck').hidden = n < 5;
     const next = new URLSearchParams({ from: 'catalog' });
     const picks = n ? [...deck] : q ? matching.slice(0, 40).map((movie) => movie.id) : [];
     if (picks.length) next.set('picks', picks.join(','));
@@ -109,14 +127,15 @@
     }
   };
   function changed() { limit = pageSize; render(); }
-  $('q').oninput = $('sort').onchange = $('filters').onchange = changed;
-  $('clear').onclick = () => { $('q').value = ''; changed(); $('q').focus(); };
+  $('q').oninput = () => { search(); changed(); };
+  $('sort').onchange = $('filters').onchange = changed;
+  $('clear').onclick = () => { $('q').value = ''; found = null; changed(); $('q').focus(); };
   function reset() {
     document.querySelectorAll('#filters input').forEach((input) => {
       input.checked = (input.name === 'l' && input.value === '2') || (input.name === 'r' && input.value === '0') ||
         (input.name === 'a' && input.value === '4');
     });
-    $('q').value = ''; only = false; $('only').setAttribute('aria-pressed', false); changed();
+    $('q').value = ''; found = null; only = false; $('only').setAttribute('aria-pressed', false); changed();
   }
   $('reset').onclick = $('reset2').onclick = reset;
   $('only').onclick = () => { only = !only; $('only').setAttribute('aria-pressed', only); changed(); };
@@ -129,6 +148,29 @@
   });
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
   $('more').onclick = () => { limit += pageSize; render(); };
+  $('savedeck').onclick = () => {
+    if (!signedIn) { api.signIn(); return; }
+    $('sdN').textContent = `${deck.size} ${word(deck.size)} — колода появится в разделе «Колоды»`;
+    $('sdErr').textContent = '';
+    $('savedlg').showModal();
+    $('sdName').focus();
+  };
+  $('sdCancel').onclick = () => $('savedlg').close();
+  $('sdForm').onsubmit = async (event) => {
+    event.preventDefault();
+    const token = document.querySelector('#action-token input[name="__RequestVerificationToken"]').value;
+    const body = new URLSearchParams({ __RequestVerificationToken: token, name: $('sdName').value.trim(),
+      isPublic: $('sdPub').checked, ids: [...deck].join(',') });
+    try {
+      const response = await fetch('/decks?handler=Save', { method: 'POST', body });
+      if (response.status === 401) { api.signIn(); return; }
+      const result = await response.json();
+      if (!result.ok) { $('sdErr').textContent = result.error || 'Не удалось сохранить'; return; }
+      $('savedlg').close();
+      api.toast('Колода сохранена — она в разделе «Колоды»');
+    } catch { $('sdErr').textContent = 'Нет связи с сервером, попробуй ещё раз'; }
+  };
   $('q').value = params.get('q') || '';
+  search();
   render();
 })();

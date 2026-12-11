@@ -132,3 +132,18 @@ h1{font:800 26px/1.05 var(--display);letter-spacing:-.5px}
 .fact{min-height:3.4em;padding:10px 14px;background:var(--butter);border:3px solid var(--ink);border-radius:var(--r-card);font-size:14px!important;color:var(--ink)!important;max-width:100%!important;box-sizing:border-box;transition:opacity .4s}
 .fact.out{opacity:0}
 @media (prefers-reduced-motion:reduce){.hrum .pop i{animation:none;opacity:0}.fact{transition:none}}
+
+/* 11.12: карточка крупнее — меньше отступов, счётчик в строке темпа, «Пропустить» выезжает слева от ✕ */
+.screen{padding:10px 12px 12px}
+.pace{margin-top:6px}.pace .count{margin-left:auto;color:var(--ink)}
+.stack{margin:10px 0 12px}
+.ghost{inset:8px 4px -6px}
+.shot{flex-basis:64%}
+.info{padding:12px 16px 8px;gap:7px}
+.actions{position:relative;gap:16px;transition:padding-left .4s cubic-bezier(.3,1.4,.5,1)}.actions:has(.skip.out){padding-left:96px}
+.btn{width:60px;height:60px}.btn.super{width:50px;height:50px}
+.actions .skip{position:absolute;left:0;top:50%;padding:5px 9px;font-size:12px;letter-spacing:-.2px;color:var(--ink-soft);border-color:var(--ink-soft);
+  transform:translate(-130%,-50%);opacity:0;pointer-events:none;transition:transform .4s cubic-bezier(.3,1.4,.5,1),opacity .25s}
+.actions .skip.out{transform:translate(0,-50%);opacity:1;pointer-events:auto}
+@media (min-width:700px){.screen{max-width:560px}.stack{margin:14px 0 16px}}
+@media (prefers-reduced-motion:reduce){.actions,.actions .skip{transition:none}}

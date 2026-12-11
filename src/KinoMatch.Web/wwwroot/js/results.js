@@ -198,12 +198,11 @@
       save.href = result.registered ? '/me' : '/auth?m=after&night=' + result.nightId;
       save.textContent = result.registered ? 'Мой кабинет' : 'Сохранить и зарегистрироваться';
       if (!result.registered) {
-        // Сначала предложение зарегистрироваться; «Не сейчас» открывает «Сыграть ещё раз».
-        const later = $('#later');
+        // Незарегистрированному: «Сохранить и зарегистрироваться» или «Вернуться на главную» (там код комнаты и каталог)
         save.className = 'btn-main';
-        $('#perks7').hidden = $('#done7').hidden = later.hidden = false;
+        $('#perks7').hidden = $('#done7').hidden = false;
         again.hidden = true;
-        later.onclick = () => { $('#perks7').hidden = $('#done7').hidden = later.hidden = save.hidden = true; again.hidden = false; again.focus(); };
+        $('#home').className = 'btn-ghost';
       }
       $('#profile-avatar').innerHTML = ui.avatar(people.get(result.me));
       nextRoom(round.nextRoom);

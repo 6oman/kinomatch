@@ -1,0 +1,59 @@
+/* /decks и /top — поверх catalog.css (шапка, сетка, кнопки) */
+.lead{max-width:640px;margin:-6px 0 18px;font-size:16px;line-height:1.45;color:var(--ink-soft)}
+section{margin-top:26px}
+h2{font:800 20px var(--display);margin:0 0 12px}
+.muted{color:var(--ink-soft)}
+.empty-box{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;background:var(--paper);border:2px dashed var(--line);border-radius:20px}
+.empty-box div{flex:1;min-width:220px}.empty-box b{display:block;font:800 16px var(--display);margin-bottom:4px}.empty-box span{color:var(--ink-soft);font-size:15px}
+.cta{flex:none;height:46px;padding:0 20px;display:inline-flex;align-items:center;border:2px solid var(--line);border-radius:var(--r-pill);background:var(--ketchup);color:var(--paper);font:600 15px var(--text);text-decoration:none;box-shadow:0 3px 0 var(--line)}
+
+/* плитка колоды */
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.dk{display:flex;flex-direction:column;background:var(--paper);border:2px solid var(--line);border-radius:20px;box-shadow:0 4px 0 var(--line);overflow:hidden}
+.dfan{position:relative;height:128px;background:var(--bg,var(--sky));border-bottom:2px solid var(--line);overflow:hidden}
+.dfan img{position:absolute;bottom:-16px;left:50%;width:70px;aspect-ratio:2/3;object-fit:cover;border:2px solid var(--line);border-radius:8px;transition:transform .25s}
+.dfan img:nth-child(1){margin-left:-80px;transform:rotate(-12deg)}.dfan img:nth-child(2){margin-left:-35px;bottom:-6px;z-index:1}.dfan img:nth-child(3){margin-left:10px;transform:rotate(12deg)}
+.dk:hover .dfan img:nth-child(1){transform:rotate(-16deg) translateX(-3px)}.dk:hover .dfan img:nth-child(3){transform:rotate(16deg) translateX(3px)}
+.dbody{display:flex;flex-direction:column;gap:4px;padding:12px 14px 14px;flex:1}
+.dbody b{font:800 17px/1.2 var(--display);overflow-wrap:anywhere}
+.dbody small{color:var(--ink-soft);font-size:14px}
+.dact{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:10px}
+.dact button{height:38px;padding:0 14px;border:2px solid var(--line);border-radius:var(--r-pill);background:var(--butter);font:600 14px var(--text);color:var(--ink);cursor:pointer}
+.dact .play{background:var(--ketchup);color:var(--paper);box-shadow:0 3px 0 var(--line)}
+.dact .play:disabled{opacity:.5;cursor:default}
+.dact .del{background:none;border-color:transparent;text-decoration:underline;color:var(--ink-soft)}
+.dact button:focus-visible{outline:3px solid var(--ketchup);outline-offset:2px}
+
+/* топ */
+.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:4px 0 22px}
+.totals div{padding:14px 16px;background:var(--paper);border:2px solid var(--line);border-radius:18px}
+.totals b{display:block;font:800 28px var(--display)}.totals span{font-size:14px;color:var(--ink-soft)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs label{position:relative}
+.tabs .chip{font-size:15px;padding:9px 16px}
+.pane{display:none}
+#t1:checked~.panes .p1,#t2:checked~.panes .p2,#t3:checked~.panes .p3{display:block}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-width:760px}
+.row{display:grid;grid-template-columns:36px 52px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 12px 8px 8px;background:var(--paper);border:2px solid var(--line);border-radius:16px;color:var(--ink);text-decoration:none}
+.row:hover{box-shadow:0 3px 0 var(--line)}
+.row .n{font:800 20px var(--display);text-align:center}
+.row img,.row .ph0{width:52px;aspect-ratio:2/3;object-fit:cover;border:2px solid var(--line);border-radius:8px;background:var(--bg)}
+.row .t b{display:block;font:700 16px/1.25 var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .t small{color:var(--ink-soft);font-size:13px}
+.row .v{text-align:right;font:800 18px var(--display)}.row .v small{display:block;font:500 12px var(--text);color:var(--ink-soft)}
+.meter{height:6px;margin-top:6px;border-radius:3px;background:var(--butter);overflow:hidden}.meter i{display:block;height:100%;background:var(--ketchup)}
+.genres{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.genres h3{font:800 16px var(--display);margin:0 0 8px}
+@media (max-width:640px){.totals{grid-template-columns:repeat(2,1fr)}.totals b{font-size:22px}}
+
+/* диалог «Сохранить колоду» в каталоге */
+.savedlg{border:2px solid var(--line);border-radius:22px;padding:20px;width:min(420px,calc(100vw - 32px));background:var(--paper);color:var(--ink);box-shadow:0 6px 0 var(--line)}
+.savedlg::backdrop{background:rgba(38,34,29,.45)}
+.savedlg h2{margin-bottom:6px}.savedlg p{margin:0 0 12px;color:var(--ink-soft);font-size:14px}
+.savedlg input[type=text]{width:100%;height:48px;border:2px solid var(--line);border-radius:14px;padding:0 14px;font:500 16px var(--text);background:#fff;color:var(--ink)}
+.savedlg label.pub{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:15px}
+.savedlg .err{color:var(--ketchup);font-weight:600;min-height:1.2em}
+.savedlg .btns{display:flex;gap:10px;justify-content:flex-end}
+.savedlg .btns button{height:44px;padding:0 18px;border:2px solid var(--line);border-radius:var(--r-pill);font:600 15px var(--text);cursor:pointer;background:var(--butter);color:var(--ink)}
+.savedlg .btns .ok{background:var(--ketchup);color:var(--paper)}
+#t1:checked~.tabs [for=t1] .chip,#t2:checked~.tabs [for=t2] .chip,#t3:checked~.tabs [for=t3] .chip{background:var(--ink);color:var(--paper)}
+#t1:focus-visible~.tabs [for=t1] .chip,#t2:focus-visible~.tabs [for=t2] .chip,#t3:focus-visible~.tabs [for=t3] .chip{outline:3px solid var(--ketchup);outline-offset:2px}

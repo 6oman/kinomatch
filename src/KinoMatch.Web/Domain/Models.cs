@@ -11,7 +11,8 @@ public record MovieLite(int Id, string Title, int Year, int? DurationMin, int Ag
     public decimal Rating => Math.Max(Tmdb ?? 0, Math.Max(Imdb ?? 0, Kp ?? 0));
 }
 
-public record Collection(int Id, string Name, string Color, int Count, List<MovieLite> Fan);
+/// <summary>Fan — 3 фильма на плитке колоды; Extra — ещё 2 других фильма для боковых карт превью.</summary>
+public record Collection(int Id, string Name, string Color, int Count, List<MovieLite> Fan, List<MovieLite> Extra);
 
 /// <summary>Фильтры «Своей колоды». Индексы совпадают с кнопками в create.html.</summary>
 public record DeckFilters(int[] Genres, int[] Years, int Len, int Rate, int Age)
@@ -31,3 +32,12 @@ public record Participant(int Id, int RoomId, int? UserId, Guid? GuestToken, str
     int AvatarId, string AvatarCode, string Color, DateTime JoinedAt);
 
 public record User(int Id, string Email, string PasswordHash, string Nickname, int? AvatarId, string AvatarColor, DateTime CreatedAt = default);
+
+/// <summary>Колода пользователя для страницы /decks. Posters — до трёх постеров для «веера».</summary>
+public record UserDeck(int Id, string Name, string Color, bool IsPublic, bool Mine, string Author, int Count, string[] Posters);
+
+/// <summary>Строка топа: Score — очки или % побед, Total — из скольких (оценок/игр), Hits — лайков/побед.</summary>
+public record TopRow(int MovieId, int Score, int Total, int Hits);
+public record TopGenreRow(string Genre, int MovieId, int Score, int Place);
+public record TopTotals(int Games, int Ratings, int Matches, int Players);
+public record TopBoard(TopTotals Totals, List<TopRow> Liked, List<TopRow> Winners, List<TopGenreRow> Genres);

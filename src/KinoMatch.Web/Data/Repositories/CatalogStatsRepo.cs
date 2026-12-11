@@ -65,7 +65,7 @@ public sealed class CatalogStatsRepo(Db db)
         DateTime? last;
         var counts = new Dictionary<string, int>();
         await using (var cmd = conn.Cmd("""
-            SELECT (SELECT count(*) FROM collection)::int, (SELECT count(*) FROM genre)::int,
+            SELECT (SELECT count(*) FROM collection WHERE owner_user_id IS NULL)::int, (SELECT count(*) FROM genre)::int,
                    (SELECT count(*) FROM users)::int, (SELECT count(*) FROM room)::int,
                    (SELECT count(*) FROM import_log)::int, (SELECT max(finished_at) FROM import_log WHERE errors IS NULL)
             """))
