@@ -28,28 +28,25 @@ const nameOf=(x,y)=>NAMES[x+"|"+y]||NAMES[y+"|"+x]||`${x} + ${y.toLowerCase()}`;
 const GDEFS=`<defs><linearGradient id="gBest" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B5230F">${an('#B5230F;#E8412C;#FF8A76;#E8412C;#B5230F',4,0)}</stop><stop offset=".5" stop-color="#E8412C">${an('#E8412C;#FF8A76;#E8412C;#B5230F;#E8412C',4,0)}</stop><stop offset="1" stop-color="#FF8A76">${an('#FF8A76;#E8412C;#B5230F;#E8412C;#FF8A76',4,0)}</stop></linearGradient>
  <linearGradient id="gHalo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A76"/><stop offset=".5" stop-color="#FFC23A"/><stop offset="1" stop-color="#E8412C"/>${MOV?'<animateTransform attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="6s" repeatCount="indefinite"/>':''}</linearGradient></defs>`;
 /* ---------- 2D-компас ---------- */
-const csv=document.getElementById('compass'),C0=[260,235],HS=200;
+const csv=document.getElementById('compass'),C0=[380,235],HX=330,HY=200;   // компас шире, чем выше: на проекторе экран горизонтальный
 const center=()=>ax.map(a=>P.reduce((s,_,i)=>s+val[i][a.id],0)/Math.max(1,P.length));
-function drawCompass(){const[X,Y]=ax,toX=v=>C0[0]+v*HS,toY=v=>C0[1]-v*HS;
+function drawCompass(){const[X,Y]=ax,toX=v=>C0[0]+v*HX,toY=v=>C0[1]-v*HY;
   const q=[[X.a,Y.a,-1,1],[X.b,Y.a,1,1],[X.a,Y.b,-1,-1],[X.b,Y.b,1,-1]];
-  let s='';q.forEach(([,,sx,sy],k)=>s+=`<rect x="${sx<0?C0[0]-HS:C0[0]}" y="${sy>0?C0[1]-HS:C0[1]}" width="${HS}" height="${HS}" fill="${QC[k]}" opacity=".22"/>`);
-  s+=`<rect x="${C0[0]-HS}" y="${C0[1]-HS}" width="${HS*2}" height="${HS*2}" fill="none" stroke="${INK}" stroke-width="2.5" rx="6"/>`;
-  [-.5,.5].forEach(t=>{s+=`<line x1="${toX(t)}" y1="${C0[1]-HS}" x2="${toX(t)}" y2="${C0[1]+HS}" stroke="#D9CBA8" stroke-dasharray="3 5"/><line x1="${C0[0]-HS}" y1="${toY(t)}" x2="${C0[0]+HS}" y2="${toY(t)}" stroke="#D9CBA8" stroke-dasharray="3 5"/>`});
-  s+=`<line x1="${C0[0]}" y1="${C0[1]-HS}" x2="${C0[0]}" y2="${C0[1]+HS}" stroke="${INK}" stroke-width="2"/><line x1="${C0[0]-HS}" y1="${C0[1]}" x2="${C0[0]+HS}" y2="${C0[1]}" stroke="${INK}" stroke-width="2"/>`;
+  let s='';q.forEach(([,,sx,sy],k)=>s+=`<rect x="${sx<0?C0[0]-HX:C0[0]}" y="${sy>0?C0[1]-HY:C0[1]}" width="${HX}" height="${HY}" fill="${QC[k]}" opacity=".22"/>`);
+  s+=`<rect x="${C0[0]-HX}" y="${C0[1]-HY}" width="${HX*2}" height="${HY*2}" fill="none" stroke="${INK}" stroke-width="2.5" rx="6"/>`;
+  [-.5,.5].forEach(t=>{s+=`<line x1="${toX(t)}" y1="${C0[1]-HY}" x2="${toX(t)}" y2="${C0[1]+HY}" stroke="#D9CBA8" stroke-dasharray="3 5"/><line x1="${C0[0]-HX}" y1="${toY(t)}" x2="${C0[0]+HX}" y2="${toY(t)}" stroke="#D9CBA8" stroke-dasharray="3 5"/>`});
+  s+=`<line x1="${C0[0]}" y1="${C0[1]-HY}" x2="${C0[0]}" y2="${C0[1]+HY}" stroke="${INK}" stroke-width="2"/><line x1="${C0[0]-HX}" y1="${C0[1]}" x2="${C0[0]+HX}" y2="${C0[1]}" stroke="${INK}" stroke-width="2"/>`;
   const pole=(t,x,y,anc)=>`<text x="${x}" y="${y}" text-anchor="${anc}" font-family="Unbounded" font-weight="800" font-size="13" fill="${INK}">${t}</text>`;
-  s+=pole(Y.a,C0[0],C0[1]-HS-10,"middle")+pole(Y.b,C0[0],C0[1]+HS+22,"middle")+pole(X.a,C0[0]-HS+8,C0[1]-8,"start")+pole(X.b,C0[0]+HS-8,C0[1]-8,"end");
-  q.forEach(([x,y,sx,sy])=>s+=`<text x="${sx<0?C0[0]-HS+12:C0[0]+HS-12}" y="${sy>0?C0[1]-HS+24:C0[1]+HS-12}" text-anchor="${sx<0?'start':'end'}" font-family="Unbounded" font-weight="800" font-size="12" fill="${INK}" opacity=".5">${nameOf(x,y)}</text>`);
+  s+=pole(Y.a,C0[0],C0[1]-HY-10,"middle")+pole(Y.b,C0[0],C0[1]+HY+22,"middle")+pole(X.a,C0[0]-HX+8,C0[1]-8,"start")+pole(X.b,C0[0]+HX-8,C0[1]-8,"end");
+  q.forEach(([x,y,sx,sy])=>s+=`<text x="${sx<0?C0[0]-HX+12:C0[0]+HX-12}" y="${sy>0?C0[1]-HY+24:C0[1]+HY-12}" text-anchor="${sx<0?'start':'end'}" font-family="Unbounded" font-weight="800" font-size="12" fill="${INK}" opacity=".5">${nameOf(x,y)}</text>`);
   const cc=center();s+=`<circle cx="${toX(cc[0])}" cy="${toY(cc[1]*(Y.id==="era"?-1:1))}" r="42" fill="${RED}" opacity=".12"/><circle cx="${toX(cc[0])}" cy="${toY(cc[1]*(Y.id==="era"?-1:1))}" r="9" fill="${RED}" stroke="${INK}" stroke-width="2"/>`;
   P.forEach((p,i)=>{const x=toX(val[i][X.id]),y=toY(val[i][Y.id]*(Y.id==="era"?-1:1));s+=`<g style="transition:transform .8s"><circle cx="${x}" cy="${y}" r="20" fill="${css(p[2])}" stroke="${INK}" stroke-width="2.5"/><image href="/avatars/${p[1]}.svg" x="${x-19}" y="${y-19}" width="38" height="38"/></g>`});
-  csv.innerHTML=s;
-  const members=k=>P.filter((_,i)=>Math.sign(val[i][X.id]||1)===q[k][2]&&Math.sign(val[i][Y.id]*(Y.id==="era"?-1:1)||1)===q[k][3]).map(p=>p[0]);
-  document.getElementById('cSide').innerHTML=`<p class="why">Оси подобраны под колоду <b>«${deckName}»</b>: сравниваем фильмы по <b>${X.how}</b> и <b>${Y.how}</b>.</p>`+
-   q.map(([x,y],k)=>`<div class="quad"><i class="dot" style="background:${QC[k]}"></i><b>${nameOf(x,y)}</b><span class="who">${members(k).join(', ')||'пока никого'}</span></div>`).join('')}
+  csv.innerHTML=s;}
 
 /* ---------- 3D-куб ---------- */
 const ksv=document.getElementById('cube');let ry=.6,rx=-.35,drag=null;
 const V=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],ED=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-function pr([x,y,z]){let c=Math.cos(ry),s=Math.sin(ry);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(rx);s=Math.sin(rx);[y,z]=[y*c-z*s,y*s+z*c];const f=4.6/(4.6+z);return[260+x*112*f,238-y*112*f,z,f]}
+function pr([x,y,z]){let c=Math.cos(ry),s=Math.sin(ry);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(rx);s=Math.sin(rx);[y,z]=[y*c-z*s,y*s+z*c];const f=4.6/(4.6+z);return[380+x*132*f,238-y*132*f,z,f]}
 function drawCube(){let s='';const fl=[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]].map(pr);
   s+=`<polygon points="${fl.map(p=>p[0]+','+p[1]).join(' ')}" fill="${css('--butter')}" stroke="none"/>`;
   ED.forEach(([a,b])=>{const p=pr(V[a]),q=pr(V[b]);s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${INK}" stroke-width="2" opacity="${.25+.4*((2-p[2]-q[2])/4)}"/>`});
@@ -59,8 +56,6 @@ function drawCube(){let s='';const fl=[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]].
     s+=`<ellipse cx="${sh[0]}" cy="${sh[1]}" rx="${12*sh[3]}" ry="${4*sh[3]}" fill="${INK}" opacity=".15"/><line x1="${q[0]}" y1="${q[1]}" x2="${sh[0]}" y2="${sh[1]}" stroke="${INK}" stroke-dasharray="2 4" opacity=".3"/>
     <circle cx="${q[0]}" cy="${q[1]}" r="${20*q[3]}" fill="${css(p[2])}" stroke="${INK}" stroke-width="2.5"/><image href="/avatars/${p[1]}.svg" x="${q[0]-19*q[3]}" y="${q[1]-19*q[3]}" width="${38*q[3]}" height="${38*q[3]}"/>`});
   const g=pr(center());s+=`<circle cx="${g[0]}" cy="${g[1]}" r="${10*g[3]}" fill="${RED}" stroke="${INK}" stroke-width="2"/>`;ksv.innerHTML=s}
-function cubeSide(){document.getElementById('kSide').innerHTML=`<p class="why">Третья ось добавляет то, чего не видно на компасе. Для колоды <b>«${deckName}»</b>:</p>`+
-  ax.map((a,k)=>`<div class="quad"><i class="dot" style="background:${QC[k]}"></i><b>${a.a} ↔ ${a.b}</b><span class="who">по ${a.how}</span></div>`).join('')+`<p class="why">Красная точка — центр компании. Фильмы рядом с ней понравятся большинству.</p>`}
 ksv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];ksv.setPointerCapture(e.pointerId)});
 ksv.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-drag[0])*.01;rx=Math.max(-1.2,Math.min(1.2,rx+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]});
 ksv.addEventListener('pointerup',()=>drag=null);
@@ -177,7 +172,6 @@ function render(data) {
   $('th').style.width = data.thermometer + '%';
   $('thv').textContent = data.thermometer + '%';
   drawCompass();
-  cubeSide();
   if (initial) show('graph');
   else plaque();
 }

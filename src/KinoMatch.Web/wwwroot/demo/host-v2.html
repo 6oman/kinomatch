@@ -28,12 +28,6 @@ body{height:100vh;overflow:hidden}
 .view{position:absolute;inset:0;opacity:0;transform:scale(.97);transition:opacity .5s,transform .5s;pointer-events:none;display:grid}
 .view.on{opacity:1;transform:none;pointer-events:auto}
 .view svg{width:100%;height:100%}
-.split{grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:center}
-.side{display:flex;flex-direction:column;gap:12px}
-.why{font-size:15px;line-height:1.45;color:var(--ink-soft)} .why b{color:var(--ink)}
-.quad{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:8px 12px}
-.quad .dot{width:14px;height:14px;border-radius:4px;border:2px solid var(--line)}
-.quad b{font:800 15px var(--display)} .quad .who{grid-column:2;font-size:13px;color:var(--ink-soft)}
 .plaque{display:flex;align-items:center;gap:14px;background:var(--corn);border:2.5px solid var(--line);border-radius:18px;padding:10px 16px;margin-top:10px;min-height:72px}
 .plaque .duo{display:flex}.plaque .av{width:46px;height:46px}.plaque .av+.av{margin-left:-14px}
 .plaque .lab{font-size:14px;font-weight:600}.plaque .who{font:800 19px var(--display)}.plaque .pct{margin-left:auto;font:800 32px var(--display)}
@@ -83,8 +77,8 @@ body{height:100vh;overflow:hidden}
       </div>
       <div class="stage">
         <div class="view on" id="v-graph"><svg id="graph" viewBox="0 0 900 490" role="img" aria-label="Граф совместимости"></svg></div>
-        <div class="view split" id="v-compass"><svg id="compass" viewBox="0 0 520 470" role="img" aria-label="Кино-компас"></svg><div class="side" id="cSide"></div></div>
-        <div class="view split" id="v-cube"><svg id="cube" viewBox="0 0 520 470" role="img" aria-label="Куб вкусов" style="cursor:grab;touch-action:none"></svg><div class="side" id="kSide"></div></div>
+        <div class="view" id="v-compass"><svg id="compass" viewBox="0 0 760 470" role="img" aria-label="Кино-компас"></svg></div>
+        <div class="view" id="v-cube"><svg id="cube" viewBox="0 0 760 470" role="img" aria-label="Куб вкусов" style="cursor:grab;touch-action:none"></svg></div>
       </div>
       <div class="plaque" id="plaque"></div>
     </section>
@@ -171,28 +165,25 @@ function drawGraph(){const E=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)E.push
   document.getElementById('rings').innerHTML=V1?[a,b].map(i=>`<circle class="halo" cx="${gp[i][0]}" cy="${gp[i][1]}" r="43" fill="url(#gHalo)" opacity=".75"/>`).join(''):[a,b].map(i=>`<circle cx="${gp[i][0]}" cy="${gp[i][1]}" r="37" fill="none" stroke="${V1?'none':INK}" stroke-width="9"/><circle cx="${gp[i][0]}" cy="${gp[i][1]}" r="37" fill="none" stroke="${ACC}" stroke-width="5"/>`).join('')}
 
 /* ---------- 2D-компас ---------- */
-const csv=document.getElementById('compass'),C0=[260,235],HS=200;
+const csv=document.getElementById('compass'),C0=[380,235],HX=330,HY=200;   // компас шире, чем выше: на проекторе экран горизонтальный
 const center=()=>ax.map(a=>P.reduce((s,_,i)=>s+val[i][a.id],0)/n);
-function drawCompass(){const[X,Y]=ax,toX=v=>C0[0]+v*HS,toY=v=>C0[1]-v*HS;
+function drawCompass(){const[X,Y]=ax,toX=v=>C0[0]+v*HX,toY=v=>C0[1]-v*HY;
   const q=[[X.a,Y.a,-1,1],[X.b,Y.a,1,1],[X.a,Y.b,-1,-1],[X.b,Y.b,1,-1]];
-  let s='';q.forEach(([,,sx,sy],k)=>s+=`<rect x="${sx<0?C0[0]-HS:C0[0]}" y="${sy>0?C0[1]-HS:C0[1]}" width="${HS}" height="${HS}" fill="${QC[k]}" opacity=".22"/>`);
-  s+=`<rect x="${C0[0]-HS}" y="${C0[1]-HS}" width="${HS*2}" height="${HS*2}" fill="none" stroke="${INK}" stroke-width="2.5" rx="6"/>`;
-  [-.5,.5].forEach(t=>{s+=`<line x1="${toX(t)}" y1="${C0[1]-HS}" x2="${toX(t)}" y2="${C0[1]+HS}" stroke="#D9CBA8" stroke-dasharray="3 5"/><line x1="${C0[0]-HS}" y1="${toY(t)}" x2="${C0[0]+HS}" y2="${toY(t)}" stroke="#D9CBA8" stroke-dasharray="3 5"/>`});
-  s+=`<line x1="${C0[0]}" y1="${C0[1]-HS}" x2="${C0[0]}" y2="${C0[1]+HS}" stroke="${INK}" stroke-width="2"/><line x1="${C0[0]-HS}" y1="${C0[1]}" x2="${C0[0]+HS}" y2="${C0[1]}" stroke="${INK}" stroke-width="2"/>`;
+  let s='';q.forEach(([,,sx,sy],k)=>s+=`<rect x="${sx<0?C0[0]-HX:C0[0]}" y="${sy>0?C0[1]-HY:C0[1]}" width="${HX}" height="${HY}" fill="${QC[k]}" opacity=".22"/>`);
+  s+=`<rect x="${C0[0]-HX}" y="${C0[1]-HY}" width="${HX*2}" height="${HY*2}" fill="none" stroke="${INK}" stroke-width="2.5" rx="6"/>`;
+  [-.5,.5].forEach(t=>{s+=`<line x1="${toX(t)}" y1="${C0[1]-HY}" x2="${toX(t)}" y2="${C0[1]+HY}" stroke="#D9CBA8" stroke-dasharray="3 5"/><line x1="${C0[0]-HX}" y1="${toY(t)}" x2="${C0[0]+HX}" y2="${toY(t)}" stroke="#D9CBA8" stroke-dasharray="3 5"/>`});
+  s+=`<line x1="${C0[0]}" y1="${C0[1]-HY}" x2="${C0[0]}" y2="${C0[1]+HY}" stroke="${INK}" stroke-width="2"/><line x1="${C0[0]-HX}" y1="${C0[1]}" x2="${C0[0]+HX}" y2="${C0[1]}" stroke="${INK}" stroke-width="2"/>`;
   const pole=(t,x,y,anc)=>`<text x="${x}" y="${y}" text-anchor="${anc}" font-family="Unbounded" font-weight="800" font-size="13" fill="${INK}">${t}</text>`;
-  s+=pole(Y.a,C0[0],C0[1]-HS-10,"middle")+pole(Y.b,C0[0],C0[1]+HS+22,"middle")+pole(X.a,C0[0]-HS+8,C0[1]-8,"start")+pole(X.b,C0[0]+HS-8,C0[1]-8,"end");
-  q.forEach(([x,y,sx,sy])=>s+=`<text x="${sx<0?C0[0]-HS+12:C0[0]+HS-12}" y="${sy>0?C0[1]-HS+24:C0[1]+HS-12}" text-anchor="${sx<0?'start':'end'}" font-family="Unbounded" font-weight="800" font-size="12" fill="${INK}" opacity=".5">${nameOf(x,y)}</text>`);
+  s+=pole(Y.a,C0[0],C0[1]-HY-10,"middle")+pole(Y.b,C0[0],C0[1]+HY+22,"middle")+pole(X.a,C0[0]-HX+8,C0[1]-8,"start")+pole(X.b,C0[0]+HX-8,C0[1]-8,"end");
+  q.forEach(([x,y,sx,sy])=>s+=`<text x="${sx<0?C0[0]-HX+12:C0[0]+HX-12}" y="${sy>0?C0[1]-HY+24:C0[1]+HY-12}" text-anchor="${sx<0?'start':'end'}" font-family="Unbounded" font-weight="800" font-size="12" fill="${INK}" opacity=".5">${nameOf(x,y)}</text>`);
   const cc=center();s+=`<circle cx="${toX(cc[0])}" cy="${toY(cc[1])}" r="42" fill="${RED}" opacity=".12"/><circle cx="${toX(cc[0])}" cy="${toY(cc[1])}" r="9" fill="${RED}" stroke="${INK}" stroke-width="2"/>`;
   P.forEach((p,i)=>{const x=toX(val[i][X.id]),y=toY(val[i][Y.id]);s+=`<g style="transition:transform .8s"><circle cx="${x}" cy="${y}" r="20" fill="${css(p[2])}" stroke="${INK}" stroke-width="2.5"/><image href="/avatars/${p[1]}.svg" x="${x-19}" y="${y-19}" width="38" height="38"/></g>`});
-  csv.innerHTML=s;
-  const members=k=>P.filter((_,i)=>Math.sign(val[i][X.id]||1)===q[k][2]&&Math.sign(val[i][Y.id]||1)===q[k][3]).map(p=>p[0]);
-  document.getElementById('cSide').innerHTML=`<p class="why">Оси подобраны под колоду <b>«${DECKS[deck].name}»</b>: сильнее всего её фильмы различаются по <b>${X.how}</b> и <b>${Y.how}</b>.</p>`+
-   q.map(([x,y],k)=>`<div class="quad"><i class="dot" style="background:${QC[k]}"></i><b>${nameOf(x,y)}</b><span class="who">${members(k).join(', ')||'пока никого'}</span></div>`).join('')}
+  csv.innerHTML=s;}
 
 /* ---------- 3D-куб ---------- */
 const ksv=document.getElementById('cube');let ry=.6,rx=-.35,drag=null;
 const V=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],ED=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-function pr([x,y,z]){let c=Math.cos(ry),s=Math.sin(ry);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(rx);s=Math.sin(rx);[y,z]=[y*c-z*s,y*s+z*c];const f=4.6/(4.6+z);return[260+x*112*f,238-y*112*f,z,f]}
+function pr([x,y,z]){let c=Math.cos(ry),s=Math.sin(ry);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(rx);s=Math.sin(rx);[y,z]=[y*c-z*s,y*s+z*c];const f=4.6/(4.6+z);return[380+x*132*f,238-y*132*f,z,f]}
 function drawCube(){let s='';const fl=[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]].map(pr);
   s+=`<polygon points="${fl.map(p=>p[0]+','+p[1]).join(' ')}" fill="${css('--butter')}" stroke="none"/>`;
   ED.forEach(([a,b])=>{const p=pr(V[a]),q=pr(V[b]);s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${INK}" stroke-width="2" opacity="${.25+.4*((2-p[2]-q[2])/4)}"/>`});
@@ -202,8 +193,6 @@ function drawCube(){let s='';const fl=[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]].
     s+=`<ellipse cx="${sh[0]}" cy="${sh[1]}" rx="${12*sh[3]}" ry="${4*sh[3]}" fill="${INK}" opacity=".15"/><line x1="${q[0]}" y1="${q[1]}" x2="${sh[0]}" y2="${sh[1]}" stroke="${INK}" stroke-dasharray="2 4" opacity=".3"/>
     <circle cx="${q[0]}" cy="${q[1]}" r="${20*q[3]}" fill="${css(p[2])}" stroke="${INK}" stroke-width="2.5"/><image href="/avatars/${p[1]}.svg" x="${q[0]-19*q[3]}" y="${q[1]-19*q[3]}" width="${38*q[3]}" height="${38*q[3]}"/>`});
   const g=pr(center());s+=`<circle cx="${g[0]}" cy="${g[1]}" r="${10*g[3]}" fill="${RED}" stroke="${INK}" stroke-width="2"/>`;ksv.innerHTML=s}
-function cubeSide(){document.getElementById('kSide').innerHTML=`<p class="why">Третья ось добавляет то, чего не видно на компасе. Для колоды <b>«${DECKS[deck].name}»</b>:</p>`+
-  ax.map((a,k)=>`<div class="quad"><i class="dot" style="background:${QC[k]}"></i><b>${a.a} ↔ ${a.b}</b><span class="who">по ${a.how}</span></div>`).join('')+`<p class="why">Красная точка — центр компании. Фильмы рядом с ней понравятся большинству.</p>`}
 ksv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];ksv.setPointerCapture(e.pointerId)});
 ksv.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-drag[0])*.01;rx=Math.max(-1.2,Math.min(1.2,rx+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]});
 ksv.addEventListener('pointerup',()=>drag=null);
@@ -227,7 +216,7 @@ document.addEventListener('keydown',e=>{const m={'1':'graph','2':'compass','3':'
 if(V1)document.querySelector('#legend svg').outerHTML='<i style="width:170px;height:12px;border-radius:6px;border:2px solid #26221D;background:linear-gradient(90deg,#E9DFC6,#FFC23A,#FF8A76,#E8412C)"></i>';
 if(PAL)document.querySelector('#legend svg').outerHTML='<span style="display:flex;gap:4px">'+PAL.map(c=>`<span style="width:28px;height:14px;border-radius:4px;border:2px solid #26221D;background:${c}"></span>`).join('')+'</span>';
 const sel=document.getElementById('deckSel');sel.innerHTML=Object.entries(DECKS).map(([k,d])=>`<option value="${k}">${d.name}</option>`).join('');
-sel.onchange=()=>{deck=sel.value;pickAxes();drawCompass();cubeSide();plaque()};
+sel.onchange=()=>{deck=sel.value;pickAxes();drawCompass();plaque()};
 
 /* ---------- топ ---------- */
 let likes=[9,7,6];const hue=[0,140,260];
@@ -236,7 +225,7 @@ function podium(){document.getElementById('podium').innerHTML=likes.map((l,i)=>`
   const g=likes[0]-likes[1];document.getElementById('gap').textContent=g?`Лидер отрывается на ${g} «да»`:'Борьба за первое место: ничья';}
 
 /* ---------- старт и «жизнь» ---------- */
-pickAxes();drawGraph();drawCompass();cubeSide();drawCube();podium();show(new URLSearchParams(location.search).get('v')||'graph');spin();
+pickAxes();drawGraph();drawCompass();drawCube();podium();show(new URLSearchParams(location.search).get('v')||'graph');spin();
 let sec=58;setInterval(()=>{if(sec>0)sec--;document.getElementById('clock').textContent=`0:${String(sec).padStart(2,'0')}`;document.getElementById('tl').style.width=(100-sec/90*100)+'%'},1000);
 setInterval(()=>{const q=Math.floor(Math.random()*n);taste[q]=taste[q].map(v=>Math.max(.05,v+(Math.random()-.5)*.25));
   const a=AXES[Math.floor(Math.random()*AXES.length)].id;val[q][a]=Math.max(-.9,Math.min(.9,val[q][a]+(Math.random()-.5)*.25));
