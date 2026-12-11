@@ -52,3 +52,9 @@ body{height:100vh;overflow:hidden}
 .clock.urgent{color:var(--ketchup);animation:urgent .9s infinite alternate}
 @keyframes urgent{to{transform:scale(1.09)}}
 @media (prefers-reduced-motion:reduce){.clock.urgent{animation:none}}
+
+/* подсказка по аватару (компас, куб, связи) */
+.tip{position:fixed;z-index:50;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);
+  font:500 14px/1.35 var(--text);box-shadow:0 3px 0 var(--line);pointer-events:none}
+.tip b{display:block;font:800 15px var(--display)}
+[data-tip]{cursor:help}

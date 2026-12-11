@@ -230,14 +230,14 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
             secondsPerCard = mine.Select(d => (d.Milliseconds ?? 0) / 1000d).DefaultIfEmpty().Average(),
             companySecondsPerCard = scored.Where(d => d.PlayerId != player).Select(d => (d.Milliseconds ?? 0) / 1000d).DefaultIfEmpty().Average(),
             lone = lone is null ? null : lookup.GetValueOrDefault(lone.MovieId), almost, debate,
-            // Для итогов на ноутбуке: те же данные, что и у живого проектора (projector.js).
-            live = player == null ? new
+            // Те же данные, что у живого проектора (projector.js): итоги на ноутбуке и вкладки «Связи / Компас / Куб» на телефоне.
+            live = new
             {
                 participants = people.Select(p => RoomHub.Dto(p)), graph = StatsService.Pairs(people, log),
                 thermometer = 100 * (StatsService.Rank(deck, log).FirstOrDefault()?.Likes ?? 0) / Math.Max(1, people.Count),
                 taste = StatsService.Taste(people, deck, log), top = Array.Empty<object>(),
                 deckName = room.CollectionName ?? (room.DeckSource == "random" ? "Наугад" : "Своя колода")
-            } : null
+            }
         };
     }
 }

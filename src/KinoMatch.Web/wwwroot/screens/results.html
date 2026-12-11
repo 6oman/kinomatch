@@ -9,7 +9,7 @@
 
 <link rel="stylesheet" href="/css/results.css?v=20261211a">
 </head>
-<body>
+<body data-final data-phone>
 <div class="story" id="story">
   <div class="segs" id="segs"></div>
 
@@ -27,7 +27,18 @@
   </section>
 
   <section class="slide s4">
-    <div class="kick">Компания</div><div class="h">Кто с кем совпал</div><div class="card" style="padding:8px"><svg class="g" id="g" viewBox="0 0 360 300" role="img" aria-label="Граф совместимости компании"></svg></div><div class="facts"></div>
+    <div class="kick">Компания</div><div class="h">Кто с кем совпал</div>
+    <div class="card viz no-edge">
+      <div class="tabs" role="tablist" aria-label="Вид"><button role="tab" data-v="graph" aria-selected="true">Связи</button><button role="tab" data-v="compass" aria-selected="false">Компас</button><button role="tab" data-v="cube" aria-selected="false">Куб</button></div>
+      <div class="stage">
+        <div class="view on" id="v-graph"><svg id="graph" viewBox="0 0 520 480" role="img" aria-label="Граф совместимости компании"></svg></div>
+        <div class="view" id="v-compass"><svg id="compass" viewBox="0 0 520 470" role="img" aria-label="Кино-компас"></svg></div>
+        <div class="view" id="v-cube"><svg id="cube" viewBox="0 0 520 470" role="img" aria-label="Куб вкусов" style="touch-action:none"></svg></div>
+      </div>
+      <div class="plaque" id="plaque"></div>
+      <p class="tiphint">Нажми на зверька — покажу, кто это и почему он здесь</p>
+      <span id="legend" hidden><svg></svg></span><i id="th" hidden></i><b id="thv" hidden></b>
+    </div><div class="facts"></div>
   </section>
 
   <section class="slide s5">
@@ -57,6 +68,7 @@
 </div>
 
 <script src="/js/final-ui.js?v=20261210e"></script>
+<script src="/js/projector.js?v=20261211a"></script>
 <script src="/js/results.js?v=20261211a"></script>
 </body>
 </html>

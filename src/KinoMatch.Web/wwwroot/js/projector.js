@@ -10,6 +10,8 @@ const av = (avatar, color) => `<div class="av" style="background:var(${color})">
 let P = [], val = [], ax, deckName = '';
 // Итоги на ноутбуке (results-host.html) подключают этот же файл с data-final: смена вкладок раз в 8 с до первого клика.
 const FINAL = 'final' in document.body.dataset;
+// Итоги на телефоне (results.html, data-phone): та же графика в вертикальной раскладке
+const PHONE = 'phone' in document.body.dataset;
 let manual = false;
 let sparse = false, cur = 'graph', auto, deadline, duration, dirty = true, busy = false, snapshot;
 const AXES=[{id:"pop",a:"Мейнстрим",b:"Нишевое",how:"популярности"},{id:"mood",a:"Лёгкое",b:"Тяжёлое",how:"настроению"},{id:"era",a:"Классика",b:"Новинки",how:"году выпуска"},
@@ -28,7 +30,7 @@ const nameOf=(x,y)=>NAMES[x+"|"+y]||NAMES[y+"|"+x]||`${x} + ${y.toLowerCase()}`;
 const GDEFS=`<defs><linearGradient id="gBest" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B5230F">${an('#B5230F;#E8412C;#FF8A76;#E8412C;#B5230F',4,0)}</stop><stop offset=".5" stop-color="#E8412C">${an('#E8412C;#FF8A76;#E8412C;#B5230F;#E8412C',4,0)}</stop><stop offset="1" stop-color="#FF8A76">${an('#FF8A76;#E8412C;#B5230F;#E8412C;#FF8A76',4,0)}</stop></linearGradient>
  <linearGradient id="gHalo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A76"/><stop offset=".5" stop-color="#FFC23A"/><stop offset="1" stop-color="#E8412C"/>${MOV?'<animateTransform attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="6s" repeatCount="indefinite"/>':''}</linearGradient></defs>`;
 /* ---------- 2D-компас ---------- */
-const csv=document.getElementById('compass'),C0=[380,235],HX=330,HY=200;   // компас шире, чем выше: на проекторе экран горизонтальный
+const csv=document.getElementById('compass'),C0=PHONE?[260,235]:[380,235],HX=PHONE?205:330,HY=200;   // на проекторе компас шире, чем выше: экран горизонтальный
 const center=()=>ax.map(a=>P.reduce((s,_,i)=>s+val[i][a.id],0)/Math.max(1,P.length));
 function drawCompass(){const[X,Y]=ax,toX=v=>C0[0]+v*HX,toY=v=>C0[1]-v*HY;
   const q=[[X.a,Y.a,-1,1],[X.b,Y.a,1,1],[X.a,Y.b,-1,-1],[X.b,Y.b,1,-1]];
@@ -40,13 +42,13 @@ function drawCompass(){const[X,Y]=ax,toX=v=>C0[0]+v*HX,toY=v=>C0[1]-v*HY;
   s+=pole(Y.a,C0[0],C0[1]-HY-10,"middle")+pole(Y.b,C0[0],C0[1]+HY+22,"middle")+pole(X.a,C0[0]-HX+8,C0[1]-8,"start")+pole(X.b,C0[0]+HX-8,C0[1]-8,"end");
   q.forEach(([x,y,sx,sy])=>s+=`<text x="${sx<0?C0[0]-HX+12:C0[0]+HX-12}" y="${sy>0?C0[1]-HY+24:C0[1]+HY-12}" text-anchor="${sx<0?'start':'end'}" font-family="Unbounded" font-weight="800" font-size="12" fill="${INK}" opacity=".5">${nameOf(x,y)}</text>`);
   const cc=center();s+=`<circle cx="${toX(cc[0])}" cy="${toY(cc[1]*(Y.id==="era"?-1:1))}" r="42" fill="${RED}" opacity=".12"/><circle cx="${toX(cc[0])}" cy="${toY(cc[1]*(Y.id==="era"?-1:1))}" r="9" fill="${RED}" stroke="${INK}" stroke-width="2"/>`;
-  P.forEach((p,i)=>{const x=toX(val[i][X.id]),y=toY(val[i][Y.id]*(Y.id==="era"?-1:1));s+=`<g style="transition:transform .8s"><circle cx="${x}" cy="${y}" r="20" fill="${css(p[2])}" stroke="${INK}" stroke-width="2.5"/><image href="/avatars/${p[1]}.svg" x="${x-19}" y="${y-19}" width="38" height="38"/></g>`});
+  P.forEach((p,i)=>{const x=toX(val[i][X.id]),y=toY(val[i][Y.id]*(Y.id==="era"?-1:1));s+=`<g data-tip="c${i}" style="transition:transform .8s"><circle cx="${x}" cy="${y}" r="20" fill="${css(p[2])}" stroke="${INK}" stroke-width="2.5"/><image href="/avatars/${p[1]}.svg" x="${x-19}" y="${y-19}" width="38" height="38"/></g>`});
   csv.innerHTML=s;}
 
 /* ---------- 3D-куб ---------- */
 const ksv=document.getElementById('cube');let ry=.6,rx=-.35,drag=null;
 const V=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],ED=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-function pr([x,y,z]){let c=Math.cos(ry),s=Math.sin(ry);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(rx);s=Math.sin(rx);[y,z]=[y*c-z*s,y*s+z*c];const f=4.6/(4.6+z);return[380+x*132*f,238-y*132*f,z,f]}
+function pr([x,y,z]){let c=Math.cos(ry),s=Math.sin(ry);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(rx);s=Math.sin(rx);[y,z]=[y*c-z*s,y*s+z*c];const f=4.6/(4.6+z);return[C0[0]+x*(PHONE?118:132)*f,238-y*(PHONE?118:132)*f,z,f]}
 function drawCube(){let s='';const fl=[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]].map(pr);
   s+=`<polygon points="${fl.map(p=>p[0]+','+p[1]).join(' ')}" fill="${css('--butter')}" stroke="none"/>`;
   ED.forEach(([a,b])=>{const p=pr(V[a]),q=pr(V[b]);s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${INK}" stroke-width="2" opacity="${.25+.4*((2-p[2]-q[2])/4)}"/>`});
@@ -54,12 +56,12 @@ function drawCube(){let s='';const fl=[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]].
   const pts=P.map((p,i)=>[pr(ax.map(a=>val[i][a.id])),p,i]).sort((a,b)=>b[0][2]-a[0][2]);
   pts.forEach(([q,p,i])=>{const v=ax.map(a=>val[i][a.id]);v[1]=-1;const sh=pr(v);
     s+=`<ellipse cx="${sh[0]}" cy="${sh[1]}" rx="${12*sh[3]}" ry="${4*sh[3]}" fill="${INK}" opacity=".15"/><line x1="${q[0]}" y1="${q[1]}" x2="${sh[0]}" y2="${sh[1]}" stroke="${INK}" stroke-dasharray="2 4" opacity=".3"/>
-    <circle cx="${q[0]}" cy="${q[1]}" r="${20*q[3]}" fill="${css(p[2])}" stroke="${INK}" stroke-width="2.5"/><image href="/avatars/${p[1]}.svg" x="${q[0]-19*q[3]}" y="${q[1]-19*q[3]}" width="${38*q[3]}" height="${38*q[3]}"/>`});
+    <circle data-tip="k${i}" cx="${q[0]}" cy="${q[1]}" r="${20*q[3]}" fill="${css(p[2])}" stroke="${INK}" stroke-width="2.5"/><image href="/avatars/${p[1]}.svg" x="${q[0]-19*q[3]}" y="${q[1]-19*q[3]}" width="${38*q[3]}" height="${38*q[3]}"/>`});
   const g=pr(center());s+=`<circle cx="${g[0]}" cy="${g[1]}" r="${10*g[3]}" fill="${RED}" stroke="${INK}" stroke-width="2"/>`;ksv.innerHTML=s}
 ksv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];ksv.setPointerCapture(e.pointerId)});
 ksv.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-drag[0])*.01;rx=Math.max(-1.2,Math.min(1.2,rx+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]});
 ksv.addEventListener('pointerup',()=>drag=null);
-function spin(){if(cur==='cube'){if(!drag&&!matchMedia('(prefers-reduced-motion: reduce)').matches)ry+=.005;drawCube()}requestAnimationFrame(spin)}
+function spin(){if(cur==='cube'&&ksv.getClientRects().length){if(!drag&&!matchMedia('(prefers-reduced-motion: reduce)').matches)ry+=.005;drawCube()}requestAnimationFrame(spin)}
 
 const $ = (id) => document.getElementById(id);
 const colorStops = [[233, 223, 198], [255, 194, 58], [255, 138, 118], [232, 65, 44]];
@@ -69,10 +71,10 @@ function edgeColor(heat) {
 }
 function drawGraph() {
   const players = snapshot.participants;
-  const scale = players.length > 12 ? 22 : 28;
+  const scale = (players.length > 12 ? 22 : 28) + (PHONE ? 6 : 0);
   const positions = players.map((player, index) => {
     const angle = -Math.PI / 2 + index * 2 * Math.PI / players.length;
-    return { player, x: 450 + 365 * Math.cos(angle), y: 242 + 168 * Math.sin(angle), angle };
+    return { player, x: (PHONE ? 260 : 450) + (PHONE ? 190 : 365) * Math.cos(angle), y: (PHONE ? 240 : 242) + (PHONE ? 180 : 168) * Math.sin(angle), angle };
   });
   const point = new Map(positions.map((entry) => [entry.player.id, entry]));
   const graph = snapshot.thermometer ? snapshot.graph.filter((pair) => (FINAL || (point.get(pair.a)?.player.online && point.get(pair.b)?.player.online))) : [];
@@ -99,7 +101,7 @@ function drawGraph() {
   }
   positions.forEach(({ player, x, y, angle }) => {
     const short = [...player.nick].length > 12 ? [...player.nick].slice(0, 12).join('') + '…' : player.nick;
-    svg += `<g opacity="${FINAL || player.online ? 1 : .35}">`;
+    svg += `<g data-tip="g${player.id}" opacity="${FINAL || player.online ? 1 : .35}">`;
     if (strong.has(player.id)) svg += `<circle class="halo" cx="${x}" cy="${y}" r="${scale + 15}" fill="url(#gHalo)" opacity=".75"/>`;
     svg += `<circle cx="${x}" cy="${y}" r="${scale}" fill="${css('--' + player.color)}" stroke="${INK}" stroke-width="2.5"/>
       <image href="/avatars/${player.avatar}.svg" x="${x - scale + 2}" y="${y - scale + 2}" width="${(scale - 2) * 2}" height="${(scale - 2) * 2}"/>`;
@@ -133,15 +135,52 @@ function plaque() {
 }
 
 const tabs = [...document.querySelectorAll('.tabs button')];
+
+// Подсказка по аватару: мышь — при наведении, телефон — по касанию. Ник и что значит его место на схеме.
+const tip = document.createElement('div');
+tip.className = 'tip'; tip.hidden = true; document.body.append(tip);
+function explain(key) {
+  const kind = key[0], id = +key.slice(1);
+  if (kind === 'g') {
+    const me = snapshot.participants.find((p) => p.id === id);
+    const best = snapshot.graph.find((pair) => pair.a === id || pair.b === id);   // пары уже отсортированы по проценту
+    if (!me) return '';
+    if (!best) return `<b>${escape(me.nick)}</b>Пока мало общих оценок с остальными — связь появится после трёх общих фильмов`;
+    const other = snapshot.participants.find((p) => p.id === (best.a === id ? best.b : best.a));
+    return `<b>${escape(me.nick)}</b>Больше всего совпадает с ${escape(other.nick)}: ${best.percent}% одинаковых оценок по ${best.common} общим фильмам`;
+  }
+  // компас и куб: «a»-полюс оси — отрицательные значения (см. StatsService.Taste)
+  const sides = ax.slice(0, kind === 'k' ? 3 : 2).filter((a) => Math.abs(val[id][a.id]) >= .2).map((a) => `«${val[id][a.id] < 0 ? a.a : a.b}»`);
+  return `<b>${P[id][0]}</b>${sides.length ? 'Лайкал скорее ' + sides.join(', ') : 'Ровно посередине — как вся компания в среднем'}`;
+}
+let tipTimer;
+function showTip(event) {
+  const target = event.target.closest?.('[data-tip]');
+  if (!target || !snapshot) { if (event.type !== 'pointerdown') tip.hidden = true; return; }
+  tip.innerHTML = explain(target.dataset.tip);
+  tip.hidden = !tip.innerHTML;
+  const box = target.getBoundingClientRect(), w = Math.min(260, innerWidth - 16);
+  tip.style.maxWidth = w + 'px';
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, box.left + box.width / 2 - w / 2)) + 'px';
+  tip.style.top = Math.max(8, box.top - tip.offsetHeight - 8) + 'px';
+  clearTimeout(tipTimer);
+  if (event.pointerType !== 'mouse') tipTimer = setTimeout(() => { tip.hidden = true; }, 3500);
+}
+document.querySelectorAll('.view svg').forEach((svg) => {
+  svg.addEventListener('pointermove', (event) => { if (event.pointerType === 'mouse') showTip(event); });
+  svg.addEventListener('pointerdown', showTip);
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; });
+});
 function show(view) {
   cur = view;
+  tip.hidden = true;
   tabs.forEach((tab) => tab.setAttribute('aria-selected', tab.dataset.v === view));
   document.querySelectorAll('.view').forEach((panel) => panel.classList.toggle('on', panel.id === 'v-' + view));
   $('legend').style.visibility = view === 'graph' ? 'visible' : 'hidden';
   plaque();
   clearTimeout(auto);
   if ((P.length >= 3 || FINAL) && !manual) {
-    const views = ['graph', 'compass', 'cube'];
+    const views = tabs.filter((tab) => !tab.hidden).map((tab) => tab.dataset.v);
     auto = setTimeout(() => show(views[(views.indexOf(cur) + 1) % views.length]), FINAL ? 8000 : 15000);
   }
 }
@@ -172,7 +211,7 @@ function render(data) {
   $('th').style.width = data.thermometer + '%';
   $('thv').textContent = data.thermometer + '%';
   drawCompass();
-  if (initial) show('graph');
+  if (initial) show(tabs[0].dataset.v);
   else plaque();
 }
 function tick() {

@@ -61,21 +61,8 @@
         ${entry.genres.map((name) => `<span class="chip">${ui.esc(name)}</span>`).join('')}
         ${entry.genres.length ? `<p class="muted" style="margin-top:8px">${caption}</p>` : ''}</div>`;
     }).join('') || '<div class="card"><b>Близнеца не нашлось</b><p class="muted">Вы оценили разные фильмы.</p></div>';
-    const positions = new Map(data.participants.map((player, index) => {
-      const angle = -Math.PI / 2 + index * 2 * Math.PI / people.size;
-      return [player.id, [180 + 130 * Math.cos(angle), 150 + 112 * Math.sin(angle)]];
-    }));
     const pairs = result.hasLikes ? result.pairs : [];
-    const radius = people.size > 10 ? 16 : 24;
-    let graphics = pairs.slice(0, people.size <= 5 ? pairs.length : Math.ceil(.45 * pairs.length)).map(({ a, b, percent }, i) => {
-      const [x1, y1] = positions.get(a), [x2, y2] = positions.get(b);
-      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${css(i === 0 ? '--ketchup' : '--ink')}" stroke-width="${2 + percent / 35}" stroke-linecap="round" opacity="${i === 0 ? 1 : .55}"/>`;
-    }).join('');
-    for (const [id, [x, y]] of positions) {
-      const player = people.get(id);
-      graphics += `<g><title>${ui.esc(player.nick)}</title><circle cx="${x}" cy="${y}" r="${radius}" fill="${css('--' + player.color)}" stroke="${css('--ink')}" stroke-width="2.5"/><image href="/avatars/${ui.esc(player.avatar)}.svg" x="${x - radius + 2}" y="${y - radius + 2}" width="${(radius - 2) * 2}" height="${(radius - 2) * 2}"/></g>`;
-    }
-    $('#g').innerHTML = graphics;
+    if (result.live) window.KMProjector?.render(result.live);   // связи, компас и куб — тот же код, что на проекторе
     const best = pairs[0];
     $('.s4 .facts').innerHTML = best ? fact(Math.round(pairs.reduce((sum, pair) => sum + pair.percent, 0) / pairs.length) + ' из 100', 'сплочённость компании') +
       fact(people.get(best.a).nick + ' и ' + people.get(best.b).nick, 'самая сыгранная пара') : '<p class="muted">Пока мало общих оценок.</p>';
