@@ -10,7 +10,7 @@
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;   -- триграммы для поиска с опечатками
 
--- ============ Каталог (11) ============
+-- ============ Каталог (10) ============
 CREATE TABLE genre (
   id    smallserial PRIMARY KEY,
   name  varchar(40) NOT NULL UNIQUE
@@ -164,7 +164,7 @@ CREATE TABLE collection_movie (
   PRIMARY KEY (collection_id, movie_id)
 );
 
--- ============ Игра (10) ============
+-- ============ Игра (11) ============
 CREATE TABLE room (
   id             serial PRIMARY KEY,
   code           char(4) NOT NULL CHECK (code ~ '^[A-HJ-NP-Z]{4}$'),
