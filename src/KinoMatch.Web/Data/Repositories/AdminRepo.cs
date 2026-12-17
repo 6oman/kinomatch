@@ -5,9 +5,11 @@ namespace KinoMatch.Web.Data.Repositories;
 /// <summary>Админка, кроме фильмов (их правит AdminMovieRepo): пользователи и роли, колоды, комнаты, журнал импорта.</summary>
 public class AdminRepo(Db db)
 {
-    public record UserRow(int Id, string Email, string Nickname, DateTime CreatedAt, int Games, bool IsAdmin);
+    public record UserRow(int Id, string Email, string Nickname, DateTime CreatedAt, int Games, bool IsAdmin, int Decks);
     public record DeckRow(int Id, string Name, string? Author, int Count, bool IsPublic, DateTime CreatedAt, DateOnly? FeaturedUntil);
-    public record RoomRow(int Id, string Code, string Status, string DeckSource, int Players, DateTime CreatedAt, string? Winner);
+    public record RoomRow(int Id, string Code, string Status, string DeckSource, int Players, DateTime CreatedAt, string? Winner,
+        int? WinnerId, string? DeckName, string[] Nicks);
+    public record DeckMovie(int Id, string Title, int Year, string? Poster);
     public record ImportRow(string Source, DateTime StartedAt, DateTime? FinishedAt, int MoviesAdded, string? Errors);
 
     public async Task<List<UserRow>> UsersAsync()
@@ -16,10 +18,11 @@ public class AdminRepo(Db db)
         await using var cmd = conn.Cmd("""
             SELECT u.id, u.email, u.nickname, u.created_at,
                    (SELECT count(DISTINCT p.room_id) FROM participant p WHERE p.user_id = u.id)::int,
-                   EXISTS (SELECT 1 FROM user_role ur JOIN role r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.name = 'Admin')
+                   EXISTS (SELECT 1 FROM user_role ur JOIN role r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.name = 'Admin'),
+                   (SELECT count(*) FROM collection c WHERE c.owner_user_id = u.id)::int
             FROM users u ORDER BY u.created_at DESC LIMIT 200
             """);
-        return await ReadAsync(cmd, r => new UserRow(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetDateTime(3), r.GetInt32(4), r.GetBoolean(5)));
+        return await ReadAsync(cmd, r => new UserRow(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetDateTime(3), r.GetInt32(4), r.GetBoolean(5), r.GetInt32(6)));
     }
 
     /// <summary>Выдать или снять роль Admin. Сам себе роль снять нельзя, чтобы не остаться без админки.</summary>
@@ -67,12 +70,35 @@ public class AdminRepo(Db db)
         await using var conn = await db.OpenAsync();
         await using var cmd = conn.Cmd("""
             SELECT r.id, r.code, r.status, r.deck_source, (SELECT count(*) FROM participant p WHERE p.room_id = r.id)::int,
-                   r.created_at, m.title
+                   r.created_at, m.title, m.id, c.name,
+                   COALESCE((SELECT array_agg(p.nickname ORDER BY p.joined_at) FROM participant p WHERE p.room_id = r.id), '{}')
             FROM room r LEFT JOIN match_result mr ON mr.room_id = r.id LEFT JOIN movie m ON m.id = mr.movie_id
+            LEFT JOIN collection c ON c.id = r.collection_id
             ORDER BY r.created_at DESC LIMIT 50
             """);
         return await ReadAsync(cmd, r => new RoomRow(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt32(4),
-            r.GetDateTime(5), r.IsDBNull(6) ? null : r.GetString(6)));
+            r.GetDateTime(5), r.IsDBNull(6) ? null : r.GetString(6), r.IsDBNull(7) ? null : r.GetInt32(7),
+            r.IsDBNull(8) ? null : r.GetString(8), r.GetFieldValue<string[]>(9)));
+    }
+
+    /// <summary>Фильмы колод для раскрывающегося списка в админке: id колоды → фильмы по порядку.</summary>
+    public async Task<Dictionary<int, List<DeckMovie>>> DeckMoviesAsync(int[] deckIds)
+    {
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd("""
+            SELECT cm.collection_id, m.id, m.title, m.year,
+                   (SELECT path FROM movie_image i WHERE i.movie_id = m.id AND i.kind = 'poster' ORDER BY sort, id LIMIT 1)
+            FROM collection_movie cm JOIN movie m ON m.id = cm.movie_id
+            WHERE cm.collection_id = ANY(@ids) ORDER BY cm.collection_id, cm.sort, m.title
+            """).P("ids", deckIds);
+        var result = new Dictionary<int, List<DeckMovie>>();
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+        {
+            if (!result.TryGetValue(r.GetInt32(0), out var list)) result[r.GetInt32(0)] = list = [];
+            list.Add(new DeckMovie(r.GetInt32(1), r.GetString(2), r.GetInt16(3), r.IsDBNull(4) ? null : r.GetString(4)));
+        }
+        return result;
     }
 
     /// <summary>Удалить зависшую комнату: каскадом уходят участники, свайпы, финал и итог.</summary>

@@ -5,6 +5,10 @@
     var ready = Model.Films.Count(m => m.Poster != null && m.Stills.Length > 0);
     var noPoster = Model.Films.Count(m => m.Poster == null);
     var top = Math.Max(1, snap.GamesByDay.DefaultIfEmpty().Max());
+    string Source(string source) => source switch
+    {
+        "random" => "Наугад", "filters" => "Своя колода", "picked" => "Своя подборка", "personal" => "Новое для тебя", _ => "Подборка"
+    };
     string Phase(string status) => status switch
     {
         "Swiping" => "свайпают", "Betting" => "ставки", "Voting" => "голосуют", "Finished" => "итоги", _ => "лобби"
@@ -76,11 +80,11 @@
       <div class="head"><h2>Пользователи <small>@Model.Users.Count</small></h2></div>
       <p class="hint">Роль «Админ» открывает эту страницу. Новая роль действует после повторного входа пользователя. Снять роль с себя нельзя.</p>
       <table>
-        <thead><tr><th>Ник</th><th>Почта</th><th>С нами с</th><th>Игр</th><th>Роль</th><th></th></tr></thead>
+        <thead><tr><th>Ник</th><th>Почта</th><th>С нами с</th><th>Игр</th><th>Колод</th><th>Роль</th><th></th></tr></thead>
         <tbody>
         @foreach (var u in Model.Users)
         {
-          <tr><td><b>@u.Nickname</b></td><td>@u.Email</td><td>@u.CreatedAt.ToString("dd.MM.yyyy")</td><td>@u.Games</td>
+          <tr><td><b>@u.Nickname</b></td><td>@u.Email</td><td>@u.CreatedAt.ToString("dd.MM.yyyy")</td><td>@u.Games</td><td>@u.Decks</td>
             <td>@(u.IsAdmin ? "Админ" : "Игрок")</td>
             <td>@if (u.Id != Model.Me)
               {
@@ -101,7 +105,13 @@
         @foreach (var d in Model.Decks)
         {
           var hot = d.FeaturedUntil >= DateOnly.FromDateTime(DateTime.UtcNow);
-          <tr><td><b>@d.Name</b></td><td>@(d.Author ?? "сайт")</td><td>@d.Count</td>
+          <tr><td><details class="peek"><summary><b>@d.Name</b></summary>
+              <div class="peek-list">
+              @foreach (var m in Model.DeckMovies.GetValueOrDefault(d.Id) ?? [])
+              {
+                <a href="/movie/@m.Id" target="_blank" title="@m.Title (@m.Year)">@if (m.Poster != null) { <img src="@m.Poster" alt="" loading="lazy" width="46" height="69"> }<span>@m.Title</span></a>
+              }
+              </div></details></td><td>@(d.Author ?? "сайт")</td><td>@d.Count</td>
             <td>@(d.Author == null ? (hot ? $"актуальная до {d.FeaturedUntil:dd.MM}" : "подборка") : "открыта всем")</td>
             <td>@if (d.Author == null)
               {
@@ -125,7 +135,9 @@
         <tbody>
         @foreach (var r in Model.Rooms)
         {
-          <tr><td><b>@r.Code</b></td><td>@r.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")</td><td>@r.DeckSource</td><td>@r.Players</td><td>@Phase(r.Status)</td><td>@(r.Winner ?? "—")</td>
+          <tr><td><b>@r.Code</b></td><td>@r.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")</td><td>@(r.DeckName ?? Source(r.DeckSource))</td>
+            <td>@if (r.Players > 0) { <details class="peek"><summary>@r.Players</summary><div class="peek-nicks">@string.Join(", ", r.Nicks)</div></details> } else { <text>0</text> }</td>
+            <td>@Phase(r.Status)</td><td>@if (r.WinnerId is int w) { <a href="/movie/@w" target="_blank">@r.Winner</a> } else { <text>—</text> }</td>
             <td><form method="post" asp-page-handler="DeleteRoom" data-code="@r.Code" onsubmit="return confirm('Удалить комнату ' + this.dataset.code + ' со всеми свайпами?')">
               <input type="hidden" name="id" value="@r.Id"><button class="btn sm" type="submit">Удалить</button></form></td></tr>
         }

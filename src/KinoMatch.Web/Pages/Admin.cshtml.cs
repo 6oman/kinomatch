@@ -15,6 +15,7 @@ public class AdminModel(MovieRepo movies, AdminMovieRepo admin, CatalogStatsRepo
     public List<AdminRepo.DeckRow> Decks { get; private set; } = [];
     public List<AdminRepo.RoomRow> Rooms { get; private set; } = [];
     public List<AdminRepo.ImportRow> Imports { get; private set; } = [];
+    public Dictionary<int, List<AdminRepo.DeckMovie>> DeckMovies { get; private set; } = [];
     public int? Me => Who.UserId(User);
 
     public async Task OnGetAsync()
@@ -24,6 +25,7 @@ public class AdminModel(MovieRepo movies, AdminMovieRepo admin, CatalogStatsRepo
         Snapshot = await stats.AdminAsync();
         Users = await site.UsersAsync();
         Decks = await site.DecksAsync();
+        DeckMovies = await site.DeckMoviesAsync(Decks.Select(d => d.Id).ToArray());
         Rooms = await site.RoomsAsync();
         Imports = await site.ImportLogAsync();
     }
