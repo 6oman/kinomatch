@@ -40,6 +40,7 @@ public class HostModel(RoomRepo rooms, IConfiguration cfg, GameService game, IHu
             "preset" => room.CollectionName ?? "Подборка",
             "filters" => "Своя колода",
             "picked" => "Своя подборка",
+            "personal" => "Новое для тебя",
             _ => "Наугад"
         };
         var parts = await rooms.GetParticipantsAsync(room.Id);

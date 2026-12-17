@@ -63,6 +63,7 @@
   <div class="perk"><div class="ic hist">20</div><div><b>Мои выборы</b><span>Что ты лайкал, что смотрел и как оценил</span></div></div>
 </aside>
 </div>
+<partial name="_Footer" />
 <script>window.KM_AVATARS=@Json.Serialize(Model.Avatars.Select(a => new { a.Id, a.Code, a.Name }));</script>
 <script src="/js/auth.js" asp-append-version="true"></script>
 </body>

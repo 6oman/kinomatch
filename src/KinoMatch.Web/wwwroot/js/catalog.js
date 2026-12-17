@@ -28,7 +28,6 @@
   chips('r', ['любая', '★ 6', '★ 7', '★ 8'], [one('r', 0, 3)], 'radio');
   chips('a', ['0+', '6+', '12+', '16+', '18+'], [one('a', 4, 4)], 'radio');
   const selected = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((input) => Number(input.value));
-  const decade = (year) => year < 1990 ? 0 : year < 2000 ? 1 : year < 2010 ? 2 : year < 2020 ? 3 : 4;
   const order = { pop: () => 0, score: (a, b) => b.rating - a.rating, new: (a, b) => b.year - a.year };
   // Умный поиск на сервере (PostgreSQL: полнотекстовый + опечатки). found — id фильмов в порядке релевантности.
   let found = null, searchTimer, searchSeq = 0;
@@ -47,15 +46,24 @@
       } catch { /* нет сети — остаётся поиск в браузере */ }
     }, 220);
   }
+  // Фильтры считает сервер (MovieRepo.AddFilters) — те же правила, что при создании комнаты
+  let filtered = null, filterSeq = 0;
+  async function refilter() {
+    const seq = ++filterSeq, [l] = selected('l'), [r] = selected('r'), [a] = selected('a');
+    const query = new URLSearchParams({ handler: 'Filter', g: selected('g').map((i) => genres[i].id).join(','), y: selected('y').join(','), l, r, a });
+    try {
+      const response = await fetch('/catalog?' + query);
+      if (!response.ok || seq !== filterSeq) return;
+      filtered = new Set((await response.json()).ids);
+      render();
+    } catch { /* нет сети — показываем прошлый результат */ }
+  }
   function render() {
     const q = lower($('q').value.trim()), g = selected('g'), y = selected('y');
     const [l] = selected('l'), [r] = selected('r'), [a] = selected('a');
     const matching = movies.filter((movie) =>
       (!q || (found ? found.has(movie.id) : q.split(/\s+/).every((part) => searchable.get(movie.id).includes(part)))) &&
-      (!g.length || g.some((i) => movie.genres.includes(genres[i].name))) &&
-      (!y.length || y.includes(decade(movie.year))) &&
-      (l === 2 || (movie.durationMin != null && movie.durationMin <= [90, 120][l])) &&
-      movie.rating >= [0, 6, 7, 8][r] && movie.ageRating <= [0, 6, 12, 16, 18][a]
+      (!filtered || filtered.has(movie.id))
     ).sort(q && found && $('sort').value === 'pop' ? (a, b) => found.get(a.id) - found.get(b.id) : order[$('sort').value]);
     const shown = only ? matching.filter((movie) => deck.has(movie.id)) : matching;
     const filters = g.length + y.length + Number(l !== 2) + Number(r !== 0) + Number(a !== 4);
@@ -126,7 +134,7 @@
       finally { pending.delete(id); render(); $('grid').querySelector(`[data-save="${id}"]`)?.focus({ preventScroll: true }); }
     }
   };
-  function changed() { limit = pageSize; render(); }
+  function changed() { limit = pageSize; refilter(); render(); }
   $('q').oninput = () => { search(); changed(); };
   $('sort').onchange = $('filters').onchange = changed;
   $('clear').onclick = () => { $('q').value = ''; found = null; changed(); $('q').focus(); };
@@ -172,5 +180,6 @@
   };
   $('q').value = params.get('q') || '';
   search();
+  refilter();
   render();
 })();

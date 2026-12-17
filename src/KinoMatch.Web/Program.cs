@@ -47,6 +47,7 @@ builder.Services.AddSingleton<FinalService>();
 builder.Services.AddSingleton<WatchlistRepo>();
 builder.Services.AddSingleton<CatalogStatsRepo>();
 builder.Services.AddSingleton<AdminMovieRepo>();
+builder.Services.AddSingleton<AdminRepo>();
 builder.Services.AddSingleton<MovieImportRepo>();
 builder.Services.AddSingleton<MovieImport>();
 builder.Services.AddSingleton<DeckRepo>();

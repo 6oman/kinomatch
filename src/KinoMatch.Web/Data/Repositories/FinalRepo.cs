@@ -55,23 +55,19 @@ public sealed class FinalRepo(Db db)
 
     public async Task<bool> CastAsync(NpgsqlConnection conn, NpgsqlTransaction tx, int room, int player, int movie, bool bet)
     {
-        var sql = bet ? """
-            INSERT INTO final_bet (room_id, participant_id, movie_id)
-            SELECT @r, p.id, @m FROM participant p JOIN room_finalist f ON f.room_id = p.room_id AND f.movie_id = @m
-            WHERE p.id = @p AND p.room_id = @r ON CONFLICT DO NOTHING
-            """ : """
-            INSERT INTO revote_ballot (room_id, participant_id, movie_id)
-            SELECT @r, p.id, @m FROM participant p JOIN room_finalist f ON f.room_id = p.room_id AND f.movie_id = @m
+        const string sql = """
+            INSERT INTO final_choice (room_id, participant_id, kind, movie_id)
+            SELECT @r, p.id, @kind, @m FROM participant p JOIN room_finalist f ON f.room_id = p.room_id AND f.movie_id = @m
             WHERE p.id = @p AND p.room_id = @r ON CONFLICT DO NOTHING
             """;
-        await using var cmd = conn.Cmd(sql, tx).P("r", room).P("p", player).P("m", movie);
+        await using var cmd = conn.Cmd(sql, tx).P("r", room).P("p", player).P("m", movie).P("kind", bet ? "bet" : "vote");
         return await cmd.ExecuteNonQueryAsync() == 1;
     }
 
     public async Task<Dictionary<int, int>> GetChoicesAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, int room, bool bet)
     {
-        var table = bet ? "final_bet" : "revote_ballot";
-        await using var cmd = conn.Cmd($"SELECT participant_id, movie_id FROM {table} WHERE room_id = @r", tx).P("r", room);
+        await using var cmd = conn.Cmd("SELECT participant_id, movie_id FROM final_choice WHERE room_id = @r AND kind = @kind", tx)
+            .P("r", room).P("kind", bet ? "bet" : "vote");
         await using var reader = await cmd.ExecuteReaderAsync();
         var result = new Dictionary<int, int>();
         while (await reader.ReadAsync()) result.Add(reader.GetInt32(0), reader.GetInt32(1));

@@ -26,3 +26,16 @@ body{background:var(--butter);color:var(--ink);font-family:var(--text);-webkit-f
 @keyframes hr-hop{0%,50%,100%{transform:none}20%{transform:translateY(-7px) rotate(-3deg)}70%{transform:translateY(-4px) rotate(3deg)}}
 @keyframes hr-blink{0%,93%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Подвал: контакты и ссылка на код (Pages/Shared/_Footer.cshtml) */
+footer.km-foot{display:block;max-width:960px;margin:32px auto 0;padding:20px 16px calc(24px + env(safe-area-inset-bottom));border-top:2px dashed rgba(38,34,29,.25);
+  text-align:center;font-size:14px;color:var(--ink-soft)}
+.km-foot__note{font-size:13px}
+.km-foot__ask{margin-top:6px;color:var(--ink)}
+.km-foot__links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+.km-foot__links a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 16px 6px 8px;border:2px solid var(--line);
+  border-radius:var(--r-pill);background:var(--paper);color:var(--ink);font:600 15px var(--text);text-decoration:none;
+  box-shadow:0 3px 0 var(--line);transition:transform .08s,box-shadow .08s}
+.km-foot__links a:hover{transform:translateY(-1px);box-shadow:0 4px 0 var(--line)}
+.km-foot__links a:active{transform:translateY(3px);box-shadow:none}
+.km-foot__links a:focus-visible{outline:3px solid var(--ketchup);outline-offset:3px}
+.km-foot__gh{padding-left:12px!important}

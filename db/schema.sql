@@ -1,9 +1,9 @@
--- КиноМэтч · схема БД (PostgreSQL 16+) — актуальная на 11.12.2026: 28 таблиц и 1 представление.
+-- КиноМэтч · схема БД (PostgreSQL 16+) — актуальная на 17.12.2026: 26 таблиц и 1 представление.
 -- Применяется на пустой базе: psql -d kinomatch -f db/schema.sql (так делает DbInitializer при первом запуске).
--- Рабочая база обновляется миграциями round.sql → catalog.sql → v2.sql → v3.sql; на этой схеме они ничего не меняют.
+-- Рабочая база обновляется миграциями round.sql → catalog.sql → v2.sql → v3.sql → v4.sql; на этой схеме они ничего не меняют.
 -- Имена таблиц в snake_case без кавычек; пользователи — users (user — зарезервированное слово).
 --
--- Группы: Каталог (10, из них 2 — колоды) · Пользователи (5) · Игра (11) · Сервис (2)
+-- Группы: Каталог (10, из них 2 — колоды) · Пользователи (5) · Игра (9) · Сервис (2)
 -- Главный приём против «двойных связей» — составные внешние ключи: строка игры ссылается на пару
 -- (participant_id, room_id) и (room_id, movie_id), поэтому база сама не даст смешать участника, комнату и фильм
 -- из разных игр. Самоссылок (рекурсий) в схеме нет.
@@ -151,7 +151,8 @@ CREATE TABLE collection (
   sort           smallint NOT NULL DEFAULT 0,
   owner_user_id  int REFERENCES users(id) ON DELETE CASCADE,
   is_public      boolean NOT NULL DEFAULT false,
-  created_at     timestamptz NOT NULL DEFAULT now()
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  featured_until date                                  -- «актуальная» подборка до этой даты: стоит первой, со снегом
 );
 -- название уникально у одного владельца; NULLS NOT DISTINCT — и среди подборок сайта тоже
 CREATE UNIQUE INDEX ux_collection_owner_name ON collection (owner_user_id, name) NULLS NOT DISTINCT;
@@ -164,14 +165,14 @@ CREATE TABLE collection_movie (
   PRIMARY KEY (collection_id, movie_id)
 );
 
--- ============ Игра (11) ============
+-- ============ Игра (9) ============
 CREATE TABLE room (
   id             serial PRIMARY KEY,
   code           char(4) NOT NULL CHECK (code ~ '^[A-HJ-NP-Z]{4}$'),
   host_user_id   int REFERENCES users(id) ON DELETE SET NULL,
   host_token     uuid NOT NULL,                       -- cookie организатора: им подтверждаются «Старт» и смена фаз
   status         varchar(10) NOT NULL DEFAULT 'Lobby',
-  deck_source    varchar(8) NOT NULL CHECK (deck_source IN ('random', 'preset', 'filters', 'picked')),
+  deck_source    varchar(8) NOT NULL CONSTRAINT ck_room_deck_source CHECK (deck_source IN ('random', 'preset', 'filters', 'picked', 'personal')),
   collection_id  int REFERENCES collection(id) ON DELETE SET NULL,
   filters        jsonb,                               -- снимок фильтров для «Сыграть ещё раз»
   deck_size      smallint NOT NULL CHECK (deck_size BETWEEN 5 AND 40),
@@ -199,6 +200,7 @@ CREATE TABLE participant (
   current_movie_id  int REFERENCES movie(id) ON DELETE SET NULL,   -- какую карточку игрок видит сейчас
   frames_seen       int NOT NULL DEFAULT 0,                         -- для роли «Раскадровщик»
   night_role        varchar(20),                                    -- роль в итогах, коды из NightRoles.cs
+  taps              int NOT NULL DEFAULT 0 CHECK (taps >= 0),       -- тапы Хрумки в лобби
   CHECK (guest_token IS NOT NULL OR user_id IS NOT NULL),
   CONSTRAINT ck_participant_night_role CHECK (night_role IN
       ('prophet', 'storyboard', 'hamster', 'tourist', 'picky', 'voice', 'rebel', 'soul', 'dark', 'flash', 'observer')),
@@ -245,27 +247,19 @@ CREATE TABLE room_finalist (
   CONSTRAINT fk_room_finalist_room_movie FOREIGN KEY (room_id, movie_id) REFERENCES room_movie (room_id, movie_id) ON DELETE CASCADE
 );
 
--- ставка «кто победит» на финалиста
-CREATE TABLE final_bet (
+-- ставка «кто победит» (kind = 'bet') и голос в финальном голосовании (kind = 'vote'):
+-- одна таблица вместо двух одинаковых по устройству; у участника не больше одной строки каждого вида
+CREATE TABLE final_choice (
   room_id         int NOT NULL,
   participant_id  int NOT NULL,
+  kind            varchar(4) NOT NULL CHECK (kind IN ('bet', 'vote')),
   movie_id        int NOT NULL,
-  placed_at       timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (room_id, participant_id),
-  CONSTRAINT fk_final_bet_participant_room FOREIGN KEY (participant_id, room_id) REFERENCES participant (id, room_id) ON DELETE CASCADE,
-  CONSTRAINT fk_final_bet_finalist FOREIGN KEY (room_id, movie_id) REFERENCES room_finalist (room_id, movie_id) ON DELETE CASCADE
+  made_at         timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (participant_id, kind),
+  CONSTRAINT fk_final_choice_participant_room FOREIGN KEY (participant_id, room_id) REFERENCES participant (id, room_id) ON DELETE CASCADE,
+  CONSTRAINT fk_final_choice_finalist FOREIGN KEY (room_id, movie_id) REFERENCES room_finalist (room_id, movie_id) ON DELETE CASCADE
 );
-
--- голос в финальном голосовании: один на участника
-CREATE TABLE revote_ballot (
-  id              serial PRIMARY KEY,
-  room_id         int NOT NULL,
-  participant_id  int NOT NULL,
-  movie_id        int NOT NULL,
-  CONSTRAINT ux_revote_ballot_participant UNIQUE (participant_id),
-  CONSTRAINT fk_revote_ballot_participant_room FOREIGN KEY (participant_id, room_id) REFERENCES participant (id, room_id) ON DELETE CASCADE,
-  CONSTRAINT fk_revote_ballot_finalist FOREIGN KEY (room_id, movie_id) REFERENCES room_finalist (room_id, movie_id) ON DELETE CASCADE
-);
+CREATE INDEX ix_final_choice_room ON final_choice (room_id, kind);
 
 -- итог вечера (1:1 с комнатой)
 CREATE TABLE match_result (
@@ -274,15 +268,6 @@ CREATE TABLE match_result (
   matched_at  timestamptz NOT NULL DEFAULT now(),
   type        varchar(10) NOT NULL,
   CONSTRAINT ck_match_result_type CHECK (type IN ('full', 'majority', 'revote', 'roulette', 'none'))
-);
-
--- тапы Хрумки в лобби (агрегат)
-CREATE TABLE tap_stat (
-  room_id         int NOT NULL,
-  participant_id  int NOT NULL,
-  taps            int NOT NULL DEFAULT 0 CHECK (taps >= 0),
-  PRIMARY KEY (room_id, participant_id),
-  CONSTRAINT fk_tap_stat_participant_room FOREIGN KEY (participant_id, room_id) REFERENCES participant (id, room_id) ON DELETE CASCADE
 );
 
 CREATE TABLE achievement (

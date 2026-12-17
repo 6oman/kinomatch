@@ -49,6 +49,9 @@ public sealed class GameService(Db db, RoomRepo rooms, MovieRepo movies)
             case "filters":
                 deck = await movies.PickAsync("filters", size, null, req.Filters, req.Exclude ?? []);
                 break;
+            case "personal" when hostUserId is int me:
+                deck = await movies.PersonalAsync(me, size);
+                break;
             case "picked":
                 picked = (await movies.ExistingAsync(req.Picked)).Take(40).ToList();
                 // выбрано больше размера — колода растёт до числа выбранных (максимум 40)
@@ -70,13 +73,15 @@ public sealed class GameService(Db db, RoomRepo rooms, MovieRepo movies)
         if (deck.Count < Math.Max(5, size / 2) && req.Exclude is { Length: > 0 })
             return await CreateRoomAsync(req with { Exclude = null }, hostUserId);
         if (deck.Count < 5)
-            return new CreateResult(null, Guid.Empty, "Под эти условия подходит меньше 5 фильмов — ослабь фильтры");
+            return new CreateResult(null, Guid.Empty, req.Source == "personal"
+                ? "Новых для тебя фильмов меньше 5 — выбери другую колоду"
+                : "Под эти условия подходит меньше 5 фильмов — ослабь фильтры");
 
         // перемешиваем, чтобы выбранные вручную не шли первыми
         deck = deck.OrderBy(_ => RandomNumberGenerator.GetInt32(int.MaxValue)).ToList();
         var seconds = RoundSeconds(deck.Count);
         var token = Guid.NewGuid();
-        var source = req.Source is "preset" or "filters" or "picked" ? req.Source : "random";
+        var source = req.Source is "preset" or "filters" or "picked" or "personal" ? req.Source : "random";
 
         await rooms.ExpireOldAsync();
         for (var attempt = 0; attempt < 30; attempt++)

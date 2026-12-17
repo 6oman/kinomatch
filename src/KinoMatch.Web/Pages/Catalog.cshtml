@@ -49,6 +49,7 @@
   </form>
 </dialog>
 <form id="action-token" method="post" hidden>@Html.AntiForgeryToken()</form>
+<partial name="_Footer" />
 <script>window.KM = @Json.Serialize(Model.ClientData);</script>
 <script src="/js/catalog-actions.js" asp-append-version="true"></script>
 <script src="/js/catalog.js" asp-append-version="true"></script>

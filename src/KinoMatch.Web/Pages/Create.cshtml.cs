@@ -34,9 +34,14 @@ public class CreateModel(MovieRepo movies, GameService game, DeckRepo decks) : P
             if (await decks.PlayableCountAsync(deckId, Who.UserId(User)) is not int count) return NotFound();
             req = new DeckRequest("preset", deckId, null, [], "none", GameService.DeckSizes.FirstOrDefault(x => x >= count, 40));
         }
-        else if (deck >= 1 && deck <= collections.Count)
+        // порядок плиток: 0 «Наугад», подборки сайта, «Новое для тебя» (только со входом), «Своя колода»
+        var me = Who.UserId(User);
+        var ownDeck = collections.Count + (me == null ? 1 : 2);
+        if (deck >= 1 && deck <= collections.Count)
             req = new DeckRequest("preset", collections[deck - 1].Id, null, [], "none", size);
-        else if (deck == collections.Count + 1)
+        else if (me != null && deck == collections.Count + 1)
+            req = new DeckRequest("personal", null, null, [], "none", size);
+        else if (deck == ownDeck)
             req = tab == "p"
                 ? new DeckRequest("picked", null, filters, pickedIds, fill is "rand" or "filters" or "none" ? fill : "rand", size)
                 : new DeckRequest("filters", null, filters, [], "none", size);
@@ -63,12 +68,20 @@ public class CreateModel(MovieRepo movies, GameService game, DeckRepo decks) : P
     {
         var catalog = await movies.GetCatalogLiteAsync();
         var eligible = await movies.DeckEligibleAsync();
+        var byId = catalog.ToDictionary(m => m.Id);
+        var personal = Who.UserId(User) is int me ? await movies.PersonalAsync(me, 40) : null;
         ClientData = new
         {
+            personal = personal is null ? null : new
+            {
+                count = personal.Count,
+                fan = personal.Take(3).Select(id => Lite(byId[id], true)),
+                extra = personal.Skip(3).Take(2).Select(id => Lite(byId[id], true))
+            },
             movies = catalog.Select(m => Lite(m, eligible.Contains(m.Id))),
             collections = (await movies.GetCollectionsAsync()).Select(c => new
             {
-                c.Id, c.Name, c.Color, c.Count, fan = c.Fan.Select(m => Lite(m, true)), extra = c.Extra.Select(m => Lite(m, true))
+                c.Id, c.Name, c.Color, c.Count, c.Featured, fan = c.Fan.Select(m => Lite(m, true)), extra = c.Extra.Select(m => Lite(m, true))
             }),
             genres = await movies.GetGenresAsync(visibleOnly: true),
             randomMinRating = MovieRepo.RandomMinRating,

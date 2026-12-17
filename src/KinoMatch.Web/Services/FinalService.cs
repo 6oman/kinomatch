@@ -285,7 +285,7 @@ public sealed class FinalService(Db db, RoomRepo rooms, SwipeRepo swipes, MovieR
                 participants = people.Select(p => RoomHub.Dto(p)), graph = StatsService.Pairs(people, log),
                 thermometer = 100 * (StatsService.Rank(deck, log).FirstOrDefault()?.Likes ?? 0) / Math.Max(1, people.Count),
                 taste = StatsService.Taste(people, deck, log), top = Array.Empty<object>(),
-                deckName = room.CollectionName ?? (room.DeckSource == "random" ? "Наугад" : "Своя колода")
+                deckName = room.CollectionName ?? (room.DeckSource switch { "random" => "Наугад", "personal" => "Новое для тебя", _ => "Своя колода" })
             }
         };
     }

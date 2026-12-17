@@ -118,6 +118,7 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 <form id="action-token" method="post" hidden>@Html.AntiForgeryToken()</form>
+<partial name="_Footer" />
 <script>window.KMTaste = @Json.Serialize(taste.Genres);</script>
 <script src="/js/catalog-actions.js" asp-append-version="true"></script>
 <script src="/js/me.js" asp-append-version="true"></script>

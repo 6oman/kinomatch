@@ -30,7 +30,11 @@ public static class DbInitializer
                 }
                 await tx.CommitAsync();
             }
-            foreach (var file in new[] { "round.sql", "catalog.sql", "v2.sql", "v3.sql" })
+            // round…v3 знают про таблицы до 17.12 (final_bet, revote_ballot, tap_stat): нужны только старой базе
+            await using var legacyCheck = conn.Cmd("SELECT to_regclass('public.final_bet') IS NOT NULL");
+            var legacy = (bool)(await legacyCheck.ExecuteScalarAsync())!;
+            var migrations = legacy ? new[] { "round.sql", "catalog.sql", "v2.sql", "v3.sql", "v4.sql" } : new[] { "v4.sql" };
+            foreach (var file in migrations)
             {
                 await using var migration = conn.Cmd(await File.ReadAllTextAsync(Path.Combine(dir, file)));
                 await migration.ExecuteNonQueryAsync();

@@ -113,8 +113,8 @@ with sync_playwright() as pw:
     check("главная открывается (200)", r.status == 200)
     pg.screenshot(path=f"{SHOTS}/index.png")
     check("в базе ≥ 22 таблиц", int(psql("select count(*) from information_schema.tables where table_schema='public'")) >= 22)
-    check("30+ фильмов, 4 подборки, 16 аватаров",
-          psql("select (select count(*) from movie)>=30 and (select count(*) from collection)=4 and (select count(*) from avatar)=16") == "t")
+    check("30+ фильмов, 4+ подборки, 16 аватаров",
+          psql("select (select count(*) from movie)>=30 and (select count(*) from collection)>=4 and (select count(*) from avatar)=16") == "t")
 
     # ---------- Этап 2: вход и регистрация ----------
     email = f"test{uuid.uuid4().hex[:6]}@mail.ru"
@@ -210,11 +210,11 @@ with sync_playwright() as pw:
     all1 = int(p1.locator("#all").inner_text().replace(" ", "").replace(" ", ""))
     allh = int(hp.locator("#all").inner_text().replace(" ", "").replace(" ", ""))
     check(f"хомяк вылезает у всех: телефон 1 видит {all1}, проектор {allh}", all1 == 8 and allh == 8)
-    check("тапы сохранены в tap_stat", psql(f"select sum(taps) from tap_stat t join room r on r.id=t.room_id where r.code='{code}'") == "8")
+    check("тапы сохранены в participant.taps", psql(f"select sum(t.taps) from participant t join room r on r.id=t.room_id where r.code='{code}'") == "8")
     # лимит 15 тапов/с: автокликер шлёт 200 тапов разом
     p1.evaluate("()=>{for(let i=0;i<200;i++)document.getElementById('arena').dispatchEvent(new Event('pointerdown'))}")
     p1.wait_for_timeout(1200)
-    mine1 = int(psql(f"select t.taps from tap_stat t join participant p on p.id=t.participant_id join room r on r.id=t.room_id where r.code='{code}' and p.nickname='Маша'") or 0)
+    mine1 = int(psql(f"select p.taps from participant p join room r on r.id=p.room_id where r.code='{code}' and p.nickname='Маша'") or 0)
     check(f"rate limit: из 200 тапов за ~1 с сервер принял {mine1} (≤ 35)", 0 < mine1 <= 35)
     hp.wait_for_timeout(300)
     hp.screenshot(path=f"{SHOTS}/host-lobby.png")
@@ -322,7 +322,7 @@ with sync_playwright() as pw:
     expect(finhost.frame_locator("iframe[title='Итоги вечера']").locator("#title")).not_to_be_empty(timeout=20000)
     check("итоги открылись и на проекторе", True)
     check("один финальный голос от каждого телефона",
-          psql(f"select count(*)=3 from revote_ballot v join room r on r.id=v.room_id where r.code='{fincode}'") == "t")
+          psql(f"select count(*)=3 from final_choice v join room r on r.id=v.room_id where v.kind='vote' and r.code='{fincode}'") == "t")
     check("результат рулетки записан",
           psql(f"select m.type from match_result m join room r on r.id=m.room_id where r.code='{fincode}'") == "roulette")
     finhost.screenshot(path=f"{SHOTS}/final.png")

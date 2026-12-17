@@ -12,7 +12,7 @@ public record MovieLite(int Id, string Title, int Year, int? DurationMin, int Ag
 }
 
 /// <summary>Fan — 3 фильма на плитке колоды; Extra — ещё 2 других фильма для боковых карт превью.</summary>
-public record Collection(int Id, string Name, string Color, int Count, List<MovieLite> Fan, List<MovieLite> Extra);
+public record Collection(int Id, string Name, string Color, int Count, bool Featured, List<MovieLite> Fan, List<MovieLite> Extra);
 
 /// <summary>Фильтры «Своей колоды». Индексы совпадают с кнопками в create.html.</summary>
 public record DeckFilters(int[] Genres, int[] Years, int Len, int Rate, int Age)

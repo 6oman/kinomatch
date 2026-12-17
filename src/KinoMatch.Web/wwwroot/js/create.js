@@ -10,12 +10,14 @@ const word=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const RANDOM_OK=M.filter(m=>m.ok&&m.rating>=KM.randomMinRating).length;
 // колоды: [название, сколько фильмов, фон, веер ('?' — рубашки, массив фильмов, null — «+»), 2 фильма для боковых карт превью]
-const DECKS=[['Наугад',RANDOM_OK,'--pink','?'],...KM.collections.map(c=>[c.name,c.count,'--'+c.color,c.fan,c.extra]),['Своя колода',0,'--paper',null]];
+const DECKS=[['Наугад',RANDOM_OK,'--pink','?'],...KM.collections.map(c=>[c.name,c.count,'--'+c.color,c.fan,c.extra,c.featured]),...(KM.personal?[['Новое для тебя',KM.personal.count,'--soda',KM.personal.fan,KM.personal.extra]]:[]),['Своя колода',0,'--paper',null]];
 const OWN=DECKS.length-1;
+// «Актуальная» подборка сайта (collection.featured_until): лёгкий снег на плитке
+const SNOW='<span class="snow" aria-hidden="true">'+'<i></i>'.repeat(9)+'</span>';
 const SIZES=[10,15,20,25,30,40];
 // постер или цветная заглушка с названием (как в дизайне для фильмов без картинки)
 const card=m=>m.poster?`<img src="${m.poster}" alt="" loading="lazy" decoding="async">`:`<i class="back" style="background:var(--${m.color});color:var(--ink);-webkit-text-stroke:0;font:800 9px/1.1 var(--display);padding:4px;place-items:end start;overflow:hidden">${esc(m.title)}</i>`;
-DECKS.forEach(([n,c,bg,im],i)=>$('decks').insertAdjacentHTML('beforeend',`<label><input class="sr" type="radio" name="deck" value="${i}"${i===(FROM?OWN:0)?' checked':''}><span class="deck"><div class="fan" style="--bg:var(${bg})">${im==='?'?'<i class="back">?</i><i class="back">?</i><i class="back">?</i>':im?im.map(m=>card(m)).join(''):'<span class="plus">+</span>'}</div><div><b>${esc(n)}</b><small>${im==='?'?'случайные хорошие фильмы':im?c+' '+word(c,'фильм','фильма','фильмов'):'жанры, годы, оценка, возраст'}</small></div></span></label>`));
+DECKS.forEach(([n,c,bg,im,,hot],i)=>$('decks').insertAdjacentHTML('beforeend',`<label><input class="sr" type="radio" name="deck" value="${i}"${i===(FROM?OWN:0)?' checked':''}><span class="deck${hot?' hot':''}">${hot?SNOW:''}<div class="fan" style="--bg:var(${bg})">${im==='?'?'<i class="back">?</i><i class="back">?</i><i class="back">?</i>':im?im.map(m=>card(m)).join(''):'<span class="plus">+</span>'}</div><div><b>${esc(n)}</b><small>${im==='?'?'случайные хорошие фильмы':im?c+' '+word(c,'фильм','фильма','фильмов'):'жанры, годы, оценка, возраст'}</small></div></span></label>`));
 if(DECKS.length>6)$('decks').classList.add('seven');
 const chips=(id,name,list,type='checkbox',on=[])=>list.forEach((t,i)=>$(id).insertAdjacentHTML('beforeend',`<label><input class="sr" type="${type}" name="${name}" value="${i}"${on.includes(i)?' checked':''}><span class="chip">${esc(t)}</span></label>`));
 chips('genres','g',KM.genres.map(g=>g.name),'checkbox',fromQuery('g'));
@@ -25,12 +27,13 @@ seg('len','l',['до 1,5 ч','до 2 ч','любая'],one('l',2,2));seg('rate',
 
 const val=n=>+(document.querySelector(`input[name="${n}"]:checked`)||{value:-1}).value;
 const vals=n=>[...document.querySelectorAll(`input[name="${n}"]:checked`)].map(i=>+i.value);
-// те же правила, что в SQL (MovieRepo.AddFilters)
-const YR=[[1888,1989],[1990,1999],[2000,2009],[2010,2019],[2020,2100]],LEN=[90,120,null],RATE=[0,6,7,8],AGE=[0,6,12,16,18];
-function matches(m){if(!m.ok)return false;const g=vals('g').map(i=>KM.genres[i].id),y=vals('y'),l=LEN[val('l')],r=RATE[val('r')],a=AGE[val('a')];
-  return (!g.length||m.genreIds.some(x=>g.includes(x)))&&(!y.length||y.some(i=>m.year>=YR[i][0]&&m.year<=YR[i][1]))
-    &&(l==null||(m.durationMin!=null&&m.durationMin<=l))&&(!r||m.rating>=r)&&m.ageRating<=a}
-function update(){
+// Фильтры считает сервер (MovieRepo.AddFilters, тот же запрос, что в каталоге). FIT — id фильмов, годных в колоду.
+let FIT=null,FITALL=0,fitSeq=0,fitKey='';
+function matches(m){return m.ok&&(!FIT||FIT.has(m.id))}
+async function refilter(){const q=new URLSearchParams({handler:'Filter',g:vals('g').map(i=>KM.genres[i].id).join(','),y:vals('y').join(','),l:val('l'),r:val('r'),a:val('a')});
+  if(q+''===fitKey)return;fitKey=q+'';const seq=++fitSeq;
+  try{const res=await fetch('/catalog?'+q);if(!res.ok||seq!==fitSeq)return;const d=await res.json();FIT=new Set(d.deck);FITALL=d.ids.length;update()}catch{}}
+function update(){refilter();
   const d=val('deck'),own=d===OWN;$('filters').classList.toggle('on',own);
   FILL=(document.querySelector('input[name="fill"]:checked')||{value:'rand'}).value;
   document.querySelectorAll('.otabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===TAB));
@@ -47,6 +50,7 @@ function update(){
     n=P>=want?Math.min(P,40):FILL==='none'?P:Math.min(want,P+rest);fit=Math.max(n,P)}
   const f=$('found');f.className='found'+(fit<want?' warn':'');
   f.innerHTML=fit<5?`<b>${fit?'Подходит только '+fit+' '+word(fit,'фильм','фильма','фильмов'):'Не подходит ни один фильм'}</b> — нужно хотя бы 5, убери пару условий`:fit<want?`<b>Подходит только ${fit} ${word(fit,'фильм','фильма','фильмов')}</b> — колода будет короче или ослабь фильтры`:`Под фильтры подходит <b>${fit} ${word(fit,'фильм','фильма','фильмов')} из ${TOTAL}</b> — в колоду попадут ${want} случайных из них`;
+  if(own&&FIT&&FITALL>fit)f.insertAdjacentHTML('beforeend',`<br><small>В каталоге под эти фильтры ${FITALL} ${word(FITALL,'фильм','фильма','фильмов')}: в игру берём только с постером и достаточным числом оценок</small>`);
   f.hidden=!own&&fit>=want;
   if(pickMode){f.className='found';f.hidden=false;f.innerHTML=!P?'Пока ничего не выбрано':P>=want?(P>want?`<b>${P} ${word(P,'фильм','фильма','фильмов')}</b> — колода вырастет до ${Math.min(P,40)}${P>40?', лишние не войдут':''}`:`<b>Ровно ${P}</b> — колода собрана`):FILL==='none'?`Колода будет из <b>${P} ${word(P,'фильма','фильмов','фильмов')}</b>`:`<b>${P} твоих</b> + ${n-P} ${FILL==='rand'?'случайных из всего каталога':'случайных по фильтрам'}`}
   const T=Math.min(180,Math.max(60,n*6));$('time').textContent=Math.floor(T/60)+':'+String(T%60).padStart(2,'0');

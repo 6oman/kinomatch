@@ -68,8 +68,8 @@ h2{font:800 clamp(28px,3.4vw,46px)/1.08 var(--display);letter-spacing:-1px;max-w
 .close h2{color:var(--paper)}
 .close .lead{color:#CFC6B5;margin:14px 0 0}
 .close .btn-main{width:auto;padding:0 34px;height:66px;display:inline-flex;align-items:center;text-decoration:none;box-shadow:0 var(--press) 0 #000;border-color:#000}
-footer{padding:0 0 40px;font-size:14px;color:var(--ink-soft);display:flex;flex-wrap:wrap;gap:8px 24px}
-footer a{color:inherit}
+footer:not(.km-foot){padding:0 0 40px;font-size:14px;color:var(--ink-soft);display:flex;flex-wrap:wrap;gap:8px 24px}
+footer:not(.km-foot) a{color:inherit}
 /* адаптив */
 @media (max-width:960px){
   .hero{grid-template-columns:minmax(0,1fr);min-height:auto;padding-top:12px}

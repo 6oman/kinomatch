@@ -153,13 +153,15 @@ public sealed class MovieRepo(Db db)
     public async Task<List<Collection>> GetCollectionsAsync()
     {
         await using var conn = await db.OpenAsync();
-        var result = new List<(int Id, string Name, string Color, int Count)>();
+        var result = new List<(int Id, string Name, string Color, int Count, bool Featured)>();
         await using (var cmd = conn.Cmd($"""
-            SELECT c.id, c.name, c.color, (SELECT count(*) FROM collection_movie cm JOIN movie m ON m.id = cm.movie_id WHERE cm.collection_id = c.id AND NOT m.hidden AND m.deleted_at IS NULL AND {HasPoster})::int
-            FROM collection c WHERE c.owner_user_id IS NULL ORDER BY c.sort, c.id
+            SELECT c.id, c.name, c.color, (SELECT count(*) FROM collection_movie cm JOIN movie m ON m.id = cm.movie_id WHERE cm.collection_id = c.id AND NOT m.hidden AND m.deleted_at IS NULL AND {HasPoster})::int,
+                   COALESCE(c.featured_until >= current_date, false)
+            FROM collection c WHERE c.owner_user_id IS NULL
+            ORDER BY COALESCE(c.featured_until >= current_date, false) DESC, c.sort, c.id   -- актуальная подборка первой
             """))
         await using (var r = await cmd.ExecuteReaderAsync())
-            while (await r.ReadAsync()) result.Add((r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetInt32(3)));
+            while (await r.ReadAsync()) result.Add((r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetInt32(3), r.GetBoolean(4)));
 
         // Фильмы подборок: сначала с постером, затем по популярности — для «веера» на карточке колоды
         var members = new Dictionary<int, List<int>>();
@@ -191,7 +193,7 @@ public sealed class MovieRepo(Db db)
         {
             var rest = (members.GetValueOrDefault(c.Id) ?? []).Where(id => all.ContainsKey(id) && !fans[i].Contains(id)).ToList();
             var extra = rest.Where(id => !used.Contains(id)).Concat(rest.Where(used.Contains)).Take(2);
-            return new Collection(c.Id, c.Name, c.Color, c.Count, fans[i].Select(id => all[id]).ToList(), extra.Select(id => all[id]).ToList());
+            return new Collection(c.Id, c.Name, c.Color, c.Count, c.Featured, fans[i].Select(id => all[id]).ToList(), extra.Select(id => all[id]).ToList());
         }).ToList();
     }
 
@@ -238,6 +240,55 @@ public sealed class MovieRepo(Db db)
         return ids;
     }
 
+    /// <summary>
+    /// Единый фильтр каталога и создания комнаты (жанры, годы, длительность, оценка, возраст).
+    /// Ids — все видимые фильмы под фильтр (каталог), Deck — те из них, что годятся в колоду (постер, зритель).
+    /// </summary>
+    public async Task<(List<int> Ids, List<int> Deck)> FilterAsync(DeckFilters filters)
+    {
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd("");
+        var where = new List<string> { "NOT m.hidden", "m.deleted_at IS NULL" };
+        AddFilters(filters, where, cmd);
+        cmd.CommandText = $"SELECT m.id, {HasPoster} AND COALESCE({ForAudience}, false) FROM movie m WHERE {string.Join(" AND ", where)}";
+        var ids = new List<int>();
+        var deck = new List<int>();
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+        {
+            ids.Add(r.GetInt32(0));
+            if (r.GetBoolean(1)) deck.Add(r.GetInt32(0));
+        }
+        return (ids, deck);
+    }
+
+    /// <summary>
+    /// Колода «Новое для тебя»: фильмы, которых пользователь ещё не видел ни в одной игре и не отметил «Смотрел».
+    /// Сверху — жанры, которые он лайкал, и менее раскрученные фильмы (нижняя часть по популярности), с долей случайности.
+    /// </summary>
+    public async Task<List<int>> PersonalAsync(int user, int count)
+    {
+        await using var conn = await db.OpenAsync();
+        await using var cmd = conn.Cmd($"""
+            WITH mine AS (SELECT s.movie_id, s.decision FROM swipe s JOIN participant p ON p.id = s.participant_id WHERE p.user_id = @u),
+            taste AS (SELECT mg.genre_id, count(*) AS w FROM mine JOIN movie_genre mg ON mg.movie_id = mine.movie_id
+                      WHERE mine.decision IN ('Like', 'Super') GROUP BY mg.genre_id),
+            seen AS (SELECT movie_id FROM mine
+                     UNION SELECT i.movie_id FROM user_list_item i JOIN user_list l ON l.id = i.list_id WHERE l.user_id = @u AND i.watched),
+            pool AS (SELECT m.id,
+                            1 + COALESCE((SELECT sum(t.w) FROM taste t JOIN movie_genre mg ON mg.genre_id = t.genre_id WHERE mg.movie_id = m.id), 0) AS fit,
+                            percent_rank() OVER (ORDER BY m.popularity) AS fame
+                     FROM movie m{Visible} AND {HasPoster}
+                       AND GREATEST(COALESCE(m.imdb_rating, 0), COALESCE(m.kp_rating, 0), COALESCE(m.tmdb_rating, 0)) >= @minr
+                       AND NOT EXISTS (SELECT 1 FROM seen WHERE seen.movie_id = m.id))
+            SELECT id FROM pool ORDER BY fit * (1.6 - fame) * (0.5 + random()) DESC LIMIT @n
+            """).P("u", user).P("minr", RandomMinRating).P("n", count);
+        var ids = new List<int>();
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync()) ids.Add(r.GetInt32(0));
+        return ids;
+    }
+
     /// <summary>Оставляет только существующие id (ручной выбор приходит из браузера).</summary>
     public async Task<List<int>> ExistingAsync(int[] ids)
     {
@@ -250,7 +301,7 @@ public sealed class MovieRepo(Db db)
         return ids.Where(set.Contains).Distinct().ToList();
     }
 
-    // Та же логика фильтров повторена в wwwroot/js/create.js для мгновенного подсчёта «подходит N фильмов»
+    // Единственное место с правилами фильтров: каталог и /create спрашивают сервер (FilterAsync), колоду собирает PickAsync
     private static void AddFilters(DeckFilters f, List<string> where, NpgsqlCommand cmd)
     {
         if (f.Genres.Length > 0)

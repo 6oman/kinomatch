@@ -22,6 +22,10 @@
     <a class="logo" href="/"><i></i>КиноМэтч</a>
     <div class="role">Админка · @User.Identity?.Name</div>
     <a href="#films" class="on">Фильмы <span>@Model.Films.Count</span></a>
+    <a href="#users">Пользователи <span>@Model.Users.Count</span></a>
+    <a href="#decks">Колоды <span>@Model.Decks.Count</span></a>
+    <a href="#rooms">Комнаты <span>@Model.Rooms.Count</span></a>
+    <a href="#import">Импорт <span>@Model.Imports.Count</span></a>
     @foreach (var entry in snap.Counts)
     {
       <div class="side-stat">@entry.Key <span>@entry.Value</span></div>
@@ -68,6 +72,81 @@
       <tbody id="tb"></tbody>
     </table>
     <div class="pager"><span id="paging"></span><span><button class="btn" type="button" id="previous">← Назад</button> <button class="btn" type="button" id="following">Дальше →</button></span></div>
+    <section class="sect" id="users">
+      <div class="head"><h2>Пользователи <small>@Model.Users.Count</small></h2></div>
+      <p class="hint">Роль «Админ» открывает эту страницу. Новая роль действует после повторного входа пользователя. Снять роль с себя нельзя.</p>
+      <table>
+        <thead><tr><th>Ник</th><th>Почта</th><th>С нами с</th><th>Игр</th><th>Роль</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var u in Model.Users)
+        {
+          <tr><td><b>@u.Nickname</b></td><td>@u.Email</td><td>@u.CreatedAt.ToString("dd.MM.yyyy")</td><td>@u.Games</td>
+            <td>@(u.IsAdmin ? "Админ" : "Игрок")</td>
+            <td>@if (u.Id != Model.Me)
+              {
+                <form method="post" asp-page-handler="Role"><input type="hidden" name="id" value="@u.Id"><input type="hidden" name="admin" value="@(u.IsAdmin ? "false" : "true")">
+                  <button class="btn sm" type="submit">@(u.IsAdmin ? "Снять админа" : "Сделать админом")</button></form>
+              }</td></tr>
+        }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="sect" id="decks">
+      <div class="head"><h2>Колоды <small>подборки сайта и открытые колоды игроков</small></h2></div>
+      <p class="hint">«Актуальная» подборка стоит первой при создании комнаты и идёт со снегом 4 недели. Открытую колоду игрока можно скрыть из общих: у автора она останется.</p>
+      <table>
+        <thead><tr><th>Колода</th><th>Автор</th><th>Фильмов</th><th>Статус</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var d in Model.Decks)
+        {
+          var hot = d.FeaturedUntil >= DateOnly.FromDateTime(DateTime.UtcNow);
+          <tr><td><b>@d.Name</b></td><td>@(d.Author ?? "сайт")</td><td>@d.Count</td>
+            <td>@(d.Author == null ? (hot ? $"актуальная до {d.FeaturedUntil:dd.MM}" : "подборка") : "открыта всем")</td>
+            <td>@if (d.Author == null)
+              {
+                <form method="post" asp-page-handler="Feature"><input type="hidden" name="id" value="@d.Id"><input type="hidden" name="on" value="@(hot ? "false" : "true")">
+                  <button class="btn sm" type="submit">@(hot ? "Снять «актуальную»" : "Сделать актуальной")</button></form>
+              }
+              else
+              {
+                <form method="post" asp-page-handler="HideDeck"><input type="hidden" name="id" value="@d.Id"><button class="btn sm" type="submit">Скрыть из общих</button></form>
+              }</td></tr>
+        }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="sect" id="rooms">
+      <div class="head"><h2>Комнаты <small>последние 50</small></h2></div>
+      <p class="hint">Комнаты сами закрываются через сутки. Удалить вручную можно зависшую или тестовую: вместе с ней удалятся её свайпы и итог.</p>
+      <table>
+        <thead><tr><th>Код</th><th>Создана</th><th>Колода</th><th>Игроков</th><th>Фаза</th><th>Итог</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rooms)
+        {
+          <tr><td><b>@r.Code</b></td><td>@r.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")</td><td>@r.DeckSource</td><td>@r.Players</td><td>@Phase(r.Status)</td><td>@(r.Winner ?? "—")</td>
+            <td><form method="post" asp-page-handler="DeleteRoom" data-code="@r.Code" onsubmit="return confirm('Удалить комнату ' + this.dataset.code + ' со всеми свайпами?')">
+              <input type="hidden" name="id" value="@r.Id"><button class="btn sm" type="submit">Удалить</button></form></td></tr>
+        }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="sect" id="import">
+      <div class="head"><h2>Журнал импорта <small>import_log</small></h2></div>
+      <p class="hint">Каталог обновляется при старте сервера из data/movies.json (утилита tools/Import). Здесь видно, когда и сколько фильмов добавилось.</p>
+      <table>
+        <thead><tr><th>Источник</th><th>Начало</th><th>Конец</th><th>Добавлено</th><th>Ошибки</th></tr></thead>
+        <tbody>
+        @if (Model.Imports.Count == 0) { <tr><td colspan="5">Записей пока нет</td></tr> }
+        @foreach (var i in Model.Imports)
+        {
+          <tr><td>@i.Source</td><td>@i.StartedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td><td>@(i.FinishedAt?.ToLocalTime().ToString("HH:mm") ?? "—")</td><td>@i.MoviesAdded</td><td>@(i.Errors ?? "нет")</td></tr>
+        }
+        </tbody>
+      </table>
+    </section>
   </main>
 </div>
 <aside class="drawer" id="drawer" aria-label="Правка фильма" inert>
@@ -98,6 +177,7 @@
 </aside>
 <div class="confirm" id="confirm" role="dialog" aria-modal="true" aria-labelledby="ct" inert><div><h3 id="ct">Удалить фильм?</h3><p id="cp"></p><div class="btns"><button class="btn" type="button" id="no">Отмена</button><button class="btn main" type="button" id="yes">Удалить</button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
+<partial name="_Footer" />
 <script>window.KMAdmin = @Json.Serialize(new { movies = Model.Films, supers = snap.Supers });</script>
 <script src="/js/catalog-actions.js" asp-append-version="true"></script>
 <script src="/js/admin.js" asp-append-version="true"></script>

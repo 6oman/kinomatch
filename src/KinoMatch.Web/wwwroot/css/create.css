@@ -126,3 +126,19 @@ label{position:relative}
 
 
 .sr:disabled+.mode{cursor:not-allowed;opacity:.55}
+/* Актуальная подборка (collection.featured_until): медленный редкий снег поверх плитки */
+.deck.hot{position:relative}
+.snow{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.snow i{position:absolute;top:-8px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(38,34,29,.18);opacity:.95;
+  animation:km-snow 9s linear infinite}
+.snow i:nth-child(1){left:8%;animation-delay:-1s;transform:scale(.8)}
+.snow i:nth-child(2){left:22%;animation-delay:-5s;animation-duration:11s}
+.snow i:nth-child(3){left:35%;animation-delay:-8s;transform:scale(.6)}
+.snow i:nth-child(4){left:48%;animation-delay:-3s;animation-duration:10s}
+.snow i:nth-child(5){left:60%;animation-delay:-6.5s;transform:scale(.7)}
+.snow i:nth-child(6){left:72%;animation-delay:-2s;animation-duration:12s}
+.snow i:nth-child(7){left:84%;animation-delay:-7s}
+.snow i:nth-child(8){left:92%;animation-delay:-4s;transform:scale(.6);animation-duration:10s}
+.snow i:nth-child(9){left:15%;animation-delay:-9.5s;animation-duration:13s}
+@keyframes km-snow{0%{top:-8px;margin-left:0}50%{margin-left:6px}100%{top:100%;margin-left:-2px}}
+@media (prefers-reduced-motion:reduce){.snow i{animation:none;top:auto}.snow i:nth-child(odd){top:18%}.snow i:nth-child(even){top:42%}}

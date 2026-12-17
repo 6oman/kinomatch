@@ -67,3 +67,10 @@ td b{font-weight:600}td small{display:block;color:var(--ink-soft);font-size:12px
 .me2 form{margin-left:auto}.sign-out{color:inherit;background:none;border:0;font:600 19px var(--text);cursor:pointer}
 .drawer{overflow:auto}.drawer #form-error:not(:empty){margin:12px 0;color:var(--ketchup)}
 .pager button:disabled{opacity:.55;cursor:default}
+/* Разделы «Пользователи», «Колоды», «Комнаты», «Импорт» */
+.sect{margin-top:40px;scroll-margin-top:20px}
+.sect h2{font:800 22px var(--display)}.sect h2 small{font:500 14px var(--text);color:var(--ink-soft);margin-left:8px}
+.sect .head{margin-bottom:8px}
+.hint{color:var(--ink-soft);font-size:14px;margin-bottom:12px;max-width:72ch}
+.btn.sm{height:36px;padding:0 14px;font-size:14px;white-space:nowrap}
+td form{margin:0}

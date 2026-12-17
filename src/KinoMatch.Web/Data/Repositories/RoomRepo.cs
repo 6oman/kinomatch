@@ -218,12 +218,11 @@ public sealed class RoomRepo(Db db)
         await using var conn = await db.OpenAsync();
         await using var cmd = conn.Cmd("""
             WITH up AS (
-              INSERT INTO tap_stat (room_id, participant_id, taps)
-              SELECT r.id, @p, @n FROM room r WHERE r.id = @r AND r.status IN ('Lobby', 'Voting') FOR SHARE
-              ON CONFLICT (room_id, participant_id) DO UPDATE SET taps = tap_stat.taps + EXCLUDED.taps
-              RETURNING taps)
+              UPDATE participant p SET taps = p.taps + @n
+              FROM room r WHERE r.id = p.room_id AND p.id = @p AND p.room_id = @r AND r.status IN ('Lobby', 'Voting')
+              RETURNING p.taps)
             SELECT (SELECT taps FROM up),
-                   (SELECT COALESCE(sum(taps), 0) FROM tap_stat WHERE room_id = @r AND participant_id <> @p) + (SELECT taps FROM up)
+                   (SELECT COALESCE(sum(taps), 0) FROM participant WHERE room_id = @r AND id <> @p) + (SELECT taps FROM up)
             """).P("r", roomId).P("p", participantId).P("n", taps);
         await using var r = await cmd.ExecuteReaderAsync();
         await r.ReadAsync();
@@ -238,7 +237,7 @@ public sealed class RoomRepo(Db db)
 
     public async Task<Dictionary<int, int>> GetTapsAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, int roomId)
     {
-        await using var cmd = conn.Cmd("SELECT participant_id, taps FROM tap_stat WHERE room_id = @r", tx).P("r", roomId);
+        await using var cmd = conn.Cmd("SELECT id, taps FROM participant WHERE room_id = @r AND taps > 0", tx).P("r", roomId);
         await using var r = await cmd.ExecuteReaderAsync();
         var d = new Dictionary<int, int>();
         while (await r.ReadAsync()) d[r.GetInt32(0)] = r.GetInt32(1);
